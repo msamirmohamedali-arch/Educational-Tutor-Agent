@@ -8,60 +8,63 @@ import {
   Network, BarChart3, Layers, Zap
 } from "lucide-react";
 import "./index.css";
+import VisualLearning from "./VisualLearning.jsx";
+import ResponseVisual from "./ResponseVisual.jsx";
 
-const API = "http://localhost:8000/api/v1";
+const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 const STUDENT = "s_001";
 
-const topics = [
+const defaultTopics = [
   { id: "sorting", name: "Sorting Algorithms", icon: Layers },
   { id: "graph_traversal", name: "Graph Traversal", icon: Network },
   { id: "gradient_descent", name: "Gradient Descent", icon: TrendingUp }
 ];
 
-const demoProgress = {
-  student_id: STUDENT,
-  topics: [
-    { topic: "sorting", mastery: 0.62, attempts: 8 },
-    { topic: "graph_traversal", mastery: 0.35, attempts: 4 },
-    { topic: "gradient_descent", mastery: 0.78, attempts: 12 }
-  ],
-  top_misconceptions: [
-    { tag: "wrong_pass_count", count: 3 }
-  ]
-};
-
+// Set comma-separated topic IDs only after the shared backend supports them.
+const configured = (import.meta.env.VITE_TOPICS || "").split(",").map(t=>t.trim()).filter(t=>/^[a-z0-9][a-z0-9_-]{0,79}$/.test(t));
+const topics = configured.length ? [...new Set(configured)].map(id=>defaultTopics.find(t=>t.id===id)||({id,name:id.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()),icon:BookOpen})) : defaultTopics;
+const visualTopics = ["gradient_descent","sorting","graph_traversal"];
+async function readResponse(response) {
+  const text = await response.text();
+  let data; try { data=JSON.parse(text); } catch { data=null; }
+  if (!response.ok) {
+    const detail = data?.error?.message ?? data?.detail ?? text;
+    throw new Error(`HTTP ${response.status}: ${typeof detail === "string" ? detail : JSON.stringify(detail)}`);
+  }
+  if (data === null) throw new Error("The backend returned an invalid JSON response.");
+  return data;
+}
 function App() {
   const [page, setPage] = useState("dashboard");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: "Hi! I'm Animus, your AI study companion. What Computer Science concept would you like to explore today?"
+      text: "Hi! I'm Animus, your AI study companion. What course concept would you like to explore today?"
     }
   ]);
   const [message, setMessage] = useState("");
-  const [topic, setTopic] = useState("sorting");
+  const [topic, setTopic] = useState(topics[0].id);
   const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState(demoProgress);
+  const [progress, setProgress] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [results, setResults] = useState({});
   const [difficulty, setDifficulty] = useState("easy");
   const [quizLoading, setQuizLoading] = useState(false);
   const [apiOnline, setApiOnline] = useState(false);
+  const [progressError,setProgressError]=useState("");
+  const [quizError,setQuizError]=useState("");
+  const [submitting,setSubmitting]=useState(false);
+  const [visualTopic,setVisualTopic]=useState("gradient_descent");
 
-  useEffect(() => {
-    fetch(`${API}/students/${STUDENT}/progress`)
-      .then(r => {
-        if (!r.ok) throw new Error("API unavailable");
-        return r.json();
-      })
-      .then(data => {
-        setProgress(data);
-        setApiOnline(true);
-      })
-      .catch(() => setApiOnline(false));
-  }, []);
+  const loadProgress=async()=>{
+    try {
+      const data=await readResponse(await fetch(`${API}/students/${STUDENT}/progress`));
+      setProgress(data);setProgressError("");setApiOnline(true);
+    } catch(e){setProgressError(e.message);setApiOnline(false);}
+  };
+  useEffect(() => { loadProgress(); }, []);
 
   const sendMessage = async () => {
     if (!message.trim() || loading) return;
@@ -82,18 +85,14 @@ function App() {
         })
       });
 
-      if (!response.ok) throw new Error("API unavailable");
-      const data = await response.json();
+      const data = await readResponse(response);
       setMessages(prev => [...prev, {
         role: "assistant",
         text: data.answer,
-        sources: data.sources
-      }]);
-    } catch {
-      setMessages(prev => [...prev, {
-        role: "assistant",
-        text: "I'm currently in demo mode because the backend isn't connected yet. Once the FastAPI server is running, I'll answer using your course materials. Your question was: " + current
-      }]);
+        sources: data.sources, topic, visualization:data.visualization, showVisual: /visual|graph|plot|draw|3d|diagram|رسم|شكل/i.test(current) || Boolean(data.visualization)
+      }]);setApiOnline(true);
+    } catch (e) {
+      setMessages(prev=>[...prev,{role:"error",text:e.message}]);
     } finally {
       setLoading(false);
     }
@@ -101,6 +100,7 @@ function App() {
 
   const generateQuiz = async () => {
     setQuizLoading(true);
+    setQuizError("");
     setQuestions([]);
     setAnswers({});
     setResults({});
@@ -116,81 +116,40 @@ function App() {
           count: 3
         })
       });
-      if (!response.ok) throw new Error("API unavailable");
-      const data = await response.json();
+      const data = await readResponse(response);
       setQuestions(data.questions);
       setApiOnline(true);
-    } catch {
-      setQuestions([
-        {
-          question_id: "demo_1",
-          topic: "sorting",
-          subtopic: "bubble_sort",
-          difficulty,
-          type: "mcq",
-          prompt: "What is the main purpose of the Bubble Sort algorithm?",
-          options: [
-            "To repeatedly swap adjacent elements that are in the wrong order",
-            "To divide an array into smaller halves",
-            "To find the shortest path in a graph",
-            "To select a random pivot"
-          ]
-        },
-        {
-          question_id: "demo_2",
-          topic: "sorting",
-          subtopic: "complexity",
-          difficulty,
-          type: "mcq",
-          prompt: "What is the average time complexity of Bubble Sort?",
-          options: ["O(n)", "O(n log n)", "O(n²)", "O(log n)"]
-        },
-        {
-          question_id: "demo_3",
-          topic: "sorting",
-          subtopic: "stability",
-          difficulty,
-          type: "mcq",
-          prompt: "Is Bubble Sort a stable sorting algorithm?",
-          options: ["Yes", "No"]
-        }
-      ]);
+    } catch (e) {
+      setQuizError(e.message);
     } finally {
       setQuizLoading(false);
     }
   };
 
   const submitQuiz = async () => {
-    const newResults = {};
-    for (const q of questions) {
-      if (!answers[q.question_id]) continue;
-      try {
-        const response = await fetch(`${API}/quiz/submit`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            student_id: STUDENT,
-            question_id: q.question_id,
-            answer: answers[q.question_id]
-          })
-        });
-        if (!response.ok) throw new Error();
-        newResults[q.question_id] = await response.json();
-      } catch {
-        newResults[q.question_id] = {
-          score: 0,
-          max_score: 10,
-          feedback: "Demo mode: connect the backend to receive your actual grade and feedback."
-        };
+    if(submitting)return;
+    setSubmitting(true);setQuizError("");
+    const failures=[];
+    try {
+      for (const q of questions) {
+        if (!answers[q.question_id]?.trim() || results[q.question_id]) continue;
+        try {
+          const response = await fetch(`${API}/quiz/submit`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({student_id:STUDENT,question_id:q.question_id,answer:answers[q.question_id]})
+          });
+          const data=await readResponse(response);
+          setResults(prev=>({...prev,[q.question_id]:data}));
+        } catch(e){failures.push(`${q.question_id}: ${e.message}`);}
       }
-    }
-    setResults(newResults);
+      setQuizError(failures.join("\n"));
+      await loadProgress();
+    } finally {setSubmitting(false);}
   };
 
-  const mastery = progress.topics || [];
-  const average = mastery.length
-    ? Math.round(mastery.reduce((sum, t) => sum + t.mastery, 0) / mastery.length * 100)
-    : 0;
+  const mastery = progress?.topics || [];
+  const average = mastery.length ? Math.round(mastery.reduce((sum,t)=>sum+t.mastery,0)/mastery.length*100) : null;
+  const displayCount=(n)=>progress?n:"—";
 
   const nav = [
     { id: "dashboard", label: "Overview", icon: LayoutDashboard },
@@ -250,7 +209,7 @@ function App() {
           <div className="breadcrumb">Workspace <ChevronRight size={15}/> <strong>{nav.find(n => n.id === page)?.label}</strong></div>
           <div className="top-actions">
             <div className={`connection ${apiOnline ? "online" : ""}`}>
-              <span/> {apiOnline ? "Connected" : "Demo mode"}
+              <span/> {apiOnline ? "Connected" : "Not connected"}
             </div>
             <button className="icon-button"><Bell size={19}/></button>
             <div className="top-avatar">S</div>
@@ -258,6 +217,7 @@ function App() {
         </header>
 
         <div className="page-content">
+          {(page==="dashboard"||page==="progress") && progressError && <div className="api-error" role="alert">Progress unavailable: {progressError} <button className="secondary-button" onClick={loadProgress}>Retry</button></div>}
           {page === "dashboard" && (
             <>
               <section className="welcome-row">
@@ -285,10 +245,10 @@ function App() {
               </section>
 
               <section className="stats-grid">
-                <div className="stat-card"><div className="stat-icon purple"><Target/></div><span>Overall mastery</span><strong>{average}%</strong><small>Across your topics</small></div>
-                <div className="stat-card"><div className="stat-icon blue"><BookOpen/></div><span>Topics explored</span><strong>{mastery.length}</strong><small>Learning areas</small></div>
-                <div className="stat-card"><div className="stat-icon green"><Trophy/></div><span>Total attempts</span><strong>{mastery.reduce((s,t)=>s+t.attempts,0)}</strong><small>Keep it up!</small></div>
-                <div className="stat-card"><div className="stat-icon orange"><TrendingUp/></div><span>Learning status</span><strong className="status-text">Growing</strong><small>One step at a time</small></div>
+                <div className="stat-card"><div className="stat-icon purple"><Target/></div><span>Overall mastery</span><strong>{average===null?"—":average+"%"}</strong><small>Across your topics</small></div>
+                <div className="stat-card"><div className="stat-icon blue"><BookOpen/></div><span>Topics explored</span><strong>{displayCount(mastery.length)}</strong><small>Learning areas</small></div>
+                <div className="stat-card"><div className="stat-icon green"><Trophy/></div><span>Total attempts</span><strong>{displayCount(mastery.reduce((s,t)=>s+t.attempts,0))}</strong><small>Keep it up!</small></div>
+                <div className="stat-card"><div className="stat-icon orange"><TrendingUp/></div><span>API status</span><strong className="status-text">{apiOnline?"Connected":"Offline"}</strong><small>Live backend</small></div>
               </section>
 
               <section className="dashboard-grid">
@@ -296,12 +256,12 @@ function App() {
                   <div className="panel-heading"><div><h3>Your learning topics</h3><p>Track your mastery across subjects</p></div><button className="text-button" onClick={() => go("progress")}>View all <ArrowRight size={15}/></button></div>
                   {topics.map(t => {
                     const item = mastery.find(m => m.topic === t.id);
-                    const value = Math.round((item?.mastery || 0)*100);
+                    const value = item ? Math.round(item.mastery*100) : null;
                     const Icon = t.icon;
                     return <div className="topic-row" key={t.id}>
                       <div className="topic-icon"><Icon size={20}/></div>
-                      <div className="topic-info"><strong>{t.name}</strong><small>{item?.attempts || 0} practice attempts</small><div className="progress-track"><div style={{width: `${value}%`}}/></div></div>
-                      <strong className="topic-percent">{value}%</strong>
+                      <div className="topic-info"><strong>{t.name}</strong><small>{item?item.attempts+" practice attempts":"No recorded data"}</small><div className="progress-track"><div style={{width: `${value??0}%`}}/></div></div>
+                      <strong className="topic-percent">{value===null?"—":value+"%"}</strong>
                     </div>;
                   })}
                 </div>
@@ -321,7 +281,10 @@ function App() {
               <div className="chat-panel">
                 <div className="chat-header"><div className="bot-avatar"><Brain/></div><div><strong>Animus AI Tutor</strong><small><span className="live-dot"/> Your learning companion</small></div><span className="chat-badge">CS EXPERT</span></div>
                 <div className="chat-messages">
-                  {messages.map((m,i)=><div className={`message-row ${m.role}`} key={i}><div className="message-avatar">{m.role === "assistant" ? <Brain size={17}/> : "S"}</div><div className="message-bubble"><small>{m.role === "assistant" ? "ANIMUS" : "YOU"}</small><p>{m.text}</p>{m.sources?.length > 0 && <small>Sources: {m.sources.map(s=>`${s.doc}, p.${s.page}`).join(" · ")}</small>}</div></div>)}
+                  {messages.map((m,i)=>m.role==="error"?<div className="api-error" role="alert" key={i}>{m.text}</div>:<div className={`message-row ${m.role} ${m.showVisual?"has-visual":""}`} key={i}><div className="message-avatar">{m.role==="assistant"?<Brain size={17}/>:"S"}</div><div className="message-bubble"><small>{m.role==="assistant"?"ANIMUS":"YOU"}</small><p>{m.text}</p>{m.sources?.length>0&&<small>Sources: {m.sources.map(s=>`${s.doc}, p.${s.page}`).join(" · ")}</small>}
+                    {m.role==="assistant"&&m.visualization&&<ResponseVisual spec={m.visualization}/>}
+                    {m.role==="assistant"&&visualTopics.includes(m.topic)&&<div style={{marginTop:10}}><button className="secondary-button" onClick={()=>{setVisualTopic(m.topic);go("visuals")}}>Explore topic visually</button>{m.showVisual&&<VisualLearning key={m.topic} initialTopic={m.topic} compact/>}</div>}
+                  </div></div>)}
                   {loading && <div className="typing">Animus is thinking...</div>}
                 </div>
                 <div className="chat-controls"><label>Topic</label><select value={topic} onChange={e=>setTopic(e.target.value)}>{topics.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
@@ -337,11 +300,12 @@ function App() {
               <div className="panel quiz-settings">
                 <div><label>Choose a topic</label><select value={topic} onChange={e=>setTopic(e.target.value)}>{topics.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                 <div><label>Difficulty</label><select value={difficulty} onChange={e=>setDifficulty(e.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div>
-                <button className="primary-button" onClick={generateQuiz} disabled={quizLoading}>{quizLoading ? "Generating..." : <><Sparkles size={17}/> Generate quiz</>}</button>
+                <button className="primary-button" onClick={generateQuiz} disabled={quizLoading||submitting}>{quizLoading ? "Generating..." : <><Sparkles size={17}/> Generate quiz</>}</button>
               </div>
-              {questions.length === 0 && <div className="empty-quiz"><div className="empty-icon"><Brain size={35}/></div><h3>Ready to test your knowledge?</h3><p>Select a topic and difficulty, then generate your personalized quiz.</p></div>}
-              {questions.map((q,i)=><div className="panel question-card" key={q.question_id}><div className="question-meta"><span>QUESTION {i+1} OF {questions.length}</span><span className="difficulty">{q.difficulty}</span></div><h3>{q.prompt}</h3>{q.options?.map((option,j)=><button key={j} className={`answer-option ${answers[q.question_id]===option?"selected":""}`} onClick={()=>setAnswers(prev=>({...prev,[q.question_id]:option}))}><span>{String.fromCharCode(65+j)}</span>{option}{answers[q.question_id]===option && <CheckCircle2 size={18}/>}</button>)}{results[q.question_id] && <div className="feedback-box"><strong>Score: {results[q.question_id].score}/{results[q.question_id].max_score}</strong><p>{results[q.question_id].feedback}</p></div>}</div>)}
-              {questions.length>0 && <button className="primary-button submit-quiz" onClick={submitQuiz} disabled={Object.keys(answers).length!==questions.length}>Submit answers <ArrowRight size={17}/></button>}
+              {quizError&&<div className="api-error" role="alert">{quizError}</div>}
+              {questions.length === 0 && !quizError && <div className="empty-quiz"><div className="empty-icon"><Brain size={35}/></div><h3>Ready to test your knowledge?</h3><p>Select a topic and difficulty, then generate your personalized quiz.</p></div>}
+              {questions.map((q,i)=><div className="panel question-card" key={q.question_id}><div className="question-meta"><span>QUESTION {i+1} OF {questions.length}</span><span className="difficulty">{q.difficulty}</span></div><h3>{q.prompt}</h3>{q.options?.length ? q.options.map((option,j)=><button key={j} className={`answer-option ${answers[q.question_id]===option?"selected":""}`} disabled={Boolean(results[q.question_id])||submitting} onClick={()=>setAnswers(prev=>({...prev,[q.question_id]:option}))}><span>{String.fromCharCode(65+j)}</span>{option}{answers[q.question_id]===option && <CheckCircle2 size={18}/>}</button>):<textarea className="text-answer" aria-label={`Answer question ${i+1}`} placeholder="Write your answer..." value={answers[q.question_id]||""} disabled={Boolean(results[q.question_id])||submitting} onChange={e=>setAnswers(prev=>({...prev,[q.question_id]:e.target.value}))}/>}{results[q.question_id] && <div className="feedback-box"><strong>Score: {results[q.question_id].score}/{results[q.question_id].max_score}</strong><p>{results[q.question_id].feedback}</p></div>}</div>)}
+              {questions.length>0 && <button className="primary-button submit-quiz" onClick={submitQuiz} disabled={submitting||questions.some(q=>!answers[q.question_id]?.trim())||questions.every(q=>results[q.question_id])}>{submitting?"Submitting...":"Submit answers"} <ArrowRight size={17}/></button>}
             </section>
           )}
 
@@ -349,22 +313,21 @@ function App() {
             <section>
               <div className="section-heading"><div className="eyebrow"><TrendingUp size={14}/> YOUR ACHIEVEMENTS</div><h1>My <span>Progress</span></h1><p>Understand your strengths and discover where to improve.</p></div>
               <div className="stats-grid">
-                <div className="stat-card"><div className="stat-icon purple"><Target/></div><span>Average mastery</span><strong>{average}%</strong><small>Across all topics</small></div>
-                <div className="stat-card"><div className="stat-icon blue"><BookOpen/></div><span>Topics tracked</span><strong>{mastery.length}</strong><small>Active subjects</small></div>
-                <div className="stat-card"><div className="stat-icon green"><Trophy/></div><span>Total attempts</span><strong>{mastery.reduce((s,t)=>s+t.attempts,0)}</strong><small>Practice sessions</small></div>
+                <div className="stat-card"><div className="stat-icon purple"><Target/></div><span>Average mastery</span><strong>{average===null?"—":average+"%"}</strong><small>Across all topics</small></div>
+                <div className="stat-card"><div className="stat-icon blue"><BookOpen/></div><span>Topics tracked</span><strong>{displayCount(mastery.length)}</strong><small>Active subjects</small></div>
+                <div className="stat-card"><div className="stat-icon green"><Trophy/></div><span>Total attempts</span><strong>{displayCount(mastery.reduce((s,t)=>s+t.attempts,0))}</strong><small>Practice sessions</small></div>
               </div>
               <div className="panel progress-panel"><div className="panel-heading"><div><h3>Topic mastery</h3><p>Your understanding by subject</p></div></div>
-                {topics.map(t=>{const item=mastery.find(m=>m.topic===t.id);const val=Math.round((item?.mastery||0)*100);return <div className="mastery-row" key={t.id}><div className="mastery-label"><strong>{t.name}</strong><strong>{val}%</strong></div><div className="progress-track large"><div style={{width:`${val}%`}}/></div><small>{item?.attempts||0} attempts recorded</small></div>;})}
+                {topics.map(t=>{const item=mastery.find(m=>m.topic===t.id);const val=item?Math.round(item.mastery*100):null;return <div className="mastery-row" key={t.id}><div className="mastery-label"><strong>{t.name}</strong><strong>{val===null?"—":val+"%"}</strong></div><div className="progress-track large"><div style={{width:`${val??0}%`}}/></div><small>{item?item.attempts+" attempts recorded":"No recorded data"}</small></div>;})}
               </div>
-              <div className="panel misconceptions"><div className="panel-heading"><div><h3>Areas to review</h3><p>Common misconceptions identified from your attempts</p></div></div>{(progress.top_misconceptions||[]).length ? progress.top_misconceptions.map((m,i)=><div className="misconception-row" key={i}><div><Target size={17}/><strong>{m.tag.replaceAll("_"," ")}</strong></div><span>{m.count} occurrences</span></div>) : <p className="muted">No misconception data available yet. Keep practicing!</p>}</div>
+              <div className="panel misconceptions"><div className="panel-heading"><div><h3>Areas to review</h3><p>Common misconceptions identified from your attempts</p></div></div>{(progress?.top_misconceptions||[]).length ? progress?.top_misconceptions.map((m,i)=><div className="misconception-row" key={i}><div><Target size={17}/><strong>{m.tag.replaceAll("_"," ")}</strong></div><span>{m.count} occurrences</span></div>) : <p className="muted">No misconception data available yet. Keep practicing!</p>}</div>
             </section>
           )}
 
           {page === "visuals" && (
             <section>
-              <div className="section-heading"><div className="eyebrow"><Layers size={14}/> LEARN BY SEEING</div><h1>Visual <span>Learning</span></h1><p>Interactive visualizations will bring Computer Science concepts to life.</p></div>
-              <div className="visual-hero"><div className="visual-art"><div className="visual-node">01</div><div className="visual-line"/><div className="visual-node active-node">02</div><div className="visual-line"/><div className="visual-node">03</div></div><div className="eyebrow">COMING SOON</div><h2>See algorithms <span>in action.</span></h2><p>We're preparing step-by-step visual explanations to help you understand how algorithms work, not just memorize them.</p></div>
-              <div className="visual-topic-grid">{topics.map(t=>{const Icon=t.icon;return <div className="panel visual-topic" key={t.id}><div className="topic-icon"><Icon/></div><h3>{t.name}</h3><p>Interactive learning experience coming soon.</p><span className="coming-label"><Clock size={13}/> In development</span></div>;})}</div>
+              <div className="section-heading"><div className="eyebrow"><Layers size={14}/> LEARN BY SEEING</div><h1>Visual <span>Learning</span></h1><p>Explore the algorithms with step-by-step interactive visualizations.</p></div>
+              <VisualLearning key={visualTopic} initialTopic={visualTopic}/>
             </section>
           )}
         </div>
