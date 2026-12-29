@@ -55,7 +55,30 @@ class Settings:
     # --- behaviour --------------------------------------------------------
     retrieval_k: int = 4
     history_turns: int = 6            # earlier turns kept per student thread
+    # Browser origins allowed to call the API (the student UI runs on Vite).
+    cors_origins: tuple[str, ...] = (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    )
     log_level: str = "INFO"
+
+
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+)
+
+
+def _origins(name: str) -> tuple[str, ...]:
+    """Comma-separated list of browser origins; empty or unset keeps the defaults."""
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return DEFAULT_CORS_ORIGINS
+    return tuple(origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip())
 
 
 def load_settings() -> Settings:
@@ -83,6 +106,7 @@ def load_settings() -> Settings:
         grader_attempts=_int("GRADER_ATTEMPTS", 2),
         retrieval_k=_int("RETRIEVAL_K", 4),
         history_turns=_int("HISTORY_TURNS", 6),
+        cors_origins=_origins("CORS_ALLOW_ORIGINS"),
         log_level=_str("LOG_LEVEL", "INFO").upper(),
     )
 

@@ -145,3 +145,30 @@ def test_progress_and_next_activity_follow_a_submitted_attempt(client):
     )
     assert activity.activity.topic == "sorting"
     assert activity.reason
+
+
+# -- CORS: the student UI is a browser app on another origin -----------------
+def test_cors_preflight_from_the_vite_dev_server(client):
+    response = client.options(
+        f"{API}/ask",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "POST" in response.headers["access-control-allow-methods"]
+    assert "content-type" in response.headers["access-control-allow-headers"].lower()
+
+
+def test_cors_allows_the_loopback_variant_and_exposes_the_trace_header(client):
+    response = client.get(f"{API}/health", headers={"Origin": "http://127.0.0.1:5173"})
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
+    assert "x-trace-id" in response.headers.get("access-control-expose-headers", "").lower()
+
+
+def test_cors_does_not_open_up_to_unknown_origins(client):
+    response = client.get(f"{API}/health", headers={"Origin": "http://not-the-ui.example"})
+    assert "access-control-allow-origin" not in response.headers
