@@ -5,7 +5,8 @@ Shared agreements between backend, UI, grader, model and database work. The code
 ## Decisions
 | Decision | Value |
 |---|---|
-| Topics | `sorting`, `graph_traversal`, `gradient_descent` |
+| Topics for quiz, grading and mastery | `sorting`, `graph_traversal`, `gradient_descent` |
+| Topic for `/ask` (v1.1) | any course ID matching `^[a-z0-9][a-z0-9_-]{0,79}$`, so an uploaded course can be discussed before it has quizzes |
 | Scoring | 0 to 10 per question (`max_score` = 10) |
 | Question types | `mcq`, `short_answer`, `explain`, `trace_steps` |
 | Difficulty | `easy`, `medium`, `hard` |
@@ -35,6 +36,12 @@ Shared agreements between backend, UI, grader, model and database work. The code
 3. The UI only receives `StudentQuestion`. Reference answers, rubrics and hints stay on the server.
 4. Grader `score` equals the sum of `points_awarded`, and never exceeds `max_score`.
 5. Misconception tags come only from the fixed list below. The orchestrator validates Grader output and retries on failure.
+
+## Version history
+| Version | Change |
+|---|---|
+| 1.1 | `AskRequest.topic` widened from the three fixed topics to a validated course ID, so `/ask` works for a course a student uploaded to the library. Quiz, grading, mastery, `Question` and `GraderOutput` are unchanged. `db/schema.sql` now enforces the same pattern on `ask_log.topic`; an existing database needs `db/migrations/002_dynamic_ask_topics.sql`. |
+| 1.0 | Initial contracts. |
 
 ## Misconception tags
 | Topic | Tags |
