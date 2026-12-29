@@ -1,0 +1,195 @@
+== starting the API on port 8123 (log: /tmp/tutor_smoke_server.log)
+
+== GET /health
+{"status":"ok"}
+PASS  health reports ok
+
+== POST /ask  (retrieval + answer)
+{
+    "answer": "Here is what the course material says, in its own words:\n\n[demo_fixture/sorting.md p.1] Bubble sort repeatedly walks the array and swaps neighbouring elements that are out of order. After pass k the largest k elements are in their final positions at the end of the array, so each pass can stop one element earlier. It needs n-1 passes in the worst case, about n^2/2 comparisons and up to n^2/2 swaps, which makes it O(n^2) in the average and worst case and O(n) on an already sorted array if the implementation stops when a pass makes no swaps.\n\n[demo_fixture/sorting.md p.2] Insertion sort grows a sorted prefix one element at a time: it takes the next element and shifts the larger elements of the prefix right until the element fits. It is O(n^2) in the worst case (reverse sorted input) but close to O(n) on nearly sorted input, and it is stable. Merge sort splits the array in half, sorts each half recursively and merges the two sorted halves in linear time, giving O(n log n) in every case and a stable result, at the cost of O(n) extra memory. Quicksort partitions around a pivot and recurses, averaging O(n log n) with O(log n) stack space but degrading to O(n^2) when the pivot is always the smallest or largest element. Quicksort is not stable; merge sort is.\n\n[demo_fixture/sorting.md p.3] A sorting algorithm is stable when elements with equal keys keep their relative order. Comparisons are the count of pairwise key comparisons; swaps (or writes) are the count of element moves. The two counts differ: insertion sort makes O(n^2) comparisons but O(n^2) shifts, selection sort makes exactly n(n-1)/2 comparisons and at most n-1 swaps. Lower bound: any comparison sort needs at least log2(n!) comparisons, about n log n, so O(n log n) is optimal for comparison sorting.\n\nIf you want to check your understanding, ask me for a practice question on this topic and I will grade your answer against the rubric.",
+    "sources": [
+        {
+            "doc": "demo_fixture/sorting.md",
+            "page": 1
+        },
+        {
+            "doc": "demo_fixture/sorting.md",
+            "page": 2
+        },
+        {
+            "doc": "demo_fixture/sorting.md",
+            "page": 3
+        }
+    ],
+    "trace_id": "t_26372cbd6dd1"
+}
+PASS  ask returns an answer
+PASS  ask returns course sources
+
+== POST /ask  (follow-up in the same thread)
+{
+    "answer": "Here is what the course material says, in its own words:\n\n[demo_fixture/sorting.md p.2] Insertion sort grows a sorted prefix one element at a time: it takes the next element and shifts the larger elements of the prefix right until the element fits. It is O(n^2) in the worst case (reverse sorted input) but close to O(n) on nearly sorted input, and it is stable. Merge sort splits the array in half, sorts each half recursively and merges the two sorted halves in linear time, giving O(n log n) in every case and a stable result, at the cost of O(n) extra memory. Quicksort partitions around a pivot and recurses, averaging O(n log n) with O(log n) stack space but degrading to O(n^2) when the pivot is always the smallest or largest element. Quicksort is not stable; merge sort is.\n\n[demo_fixture/sorting.md p.1] Bubble sort repeatedly walks the array and swaps neighbouring elements that are out of order. After pass k the largest k elements are in their final positions at the end of the array, so each pass can stop one element earlier. It needs n-1 passes in the worst case, about n^2/2 comparisons and up to n^2/2 swaps, which makes it O(n^2) in the average and worst case and O(n) on an already sorted array if the implementation stops when a pass makes no swaps.\n\n[demo_fixture/sorting.md p.3] A sorting algorithm is stable when elements with equal keys keep their relative order. Comparisons are the count of pairwise key comparisons; swaps (or writes) are the count of element moves. The two counts differ: insertion sort makes O(n^2) comparisons but O(n^2) shifts, selection sort makes exactly n(n-1)/2 comparisons and at most n-1 swaps. Lower bound: any comparison sort needs at least log2(n!) comparisons, about n log n, so O(n log n) is optimal for comparison sorting.\n\nIf you want to check your understanding, ask me for a practice question on this topic and I will grade your answer against the rubric.",
+    "sources": [
+        {
+            "doc": "demo_fixture/sorting.md",
+            "page": 2
+        },
+        {
+            "doc": "demo_fixture/sorting.md",
+            "page": 1
+        },
+        {
+            "doc": "demo_fixture/sorting.md",
+            "page": 3
+        }
+    ],
+    "trace_id": "t_09991d7918e2"
+}
+PASS  follow-up is answered
+
+== POST /quiz/generate
+{
+    "questions": [
+        {
+            "question_id": "q_sort_c13c8a0a",
+            "topic": "sorting",
+            "subtopic": "bubble_sort",
+            "difficulty": "medium",
+            "type": "trace_steps",
+            "prompt": "Trace bubble sort on the array [4, 8, 1, 9, 2]. Show the array after each pass, up to and including pass 2.",
+            "options": null
+        },
+        {
+            "question_id": "q_sort_003fad90",
+            "topic": "sorting",
+            "subtopic": "stability",
+            "difficulty": "medium",
+            "type": "short_answer",
+            "prompt": "What does it mean for a sorting algorithm to be stable, and which of merge sort and quicksort is stable?",
+            "options": null
+        },
+        {
+            "question_id": "q_sort_c455e169",
+            "topic": "sorting",
+            "subtopic": "bubble_sort",
+            "difficulty": "medium",
+            "type": "short_answer",
+            "prompt": "For bubble sort on an array of 6 elements, how many element comparisons happen in the first 2 passes? Show the count.",
+            "options": null
+        }
+    ],
+    "trace_id": "t_d5c598f9575c"
+}
+PASS  three questions returned
+PASS  the student view hides answers and rubrics
+
+== POST /quiz/submit  (weak answer)
+{
+    "question_id": "q_sort_c13c8a0a",
+    "student_id": "s_smoke_1798513348",
+    "score": 2,
+    "max_score": 10,
+    "is_correct": false,
+    "criteria_results": [
+        {
+            "id": "c1",
+            "points_awarded": 1,
+            "max_points": 6,
+            "comment": "Partly covered: The final array after the requested passes is correct."
+        },
+        {
+            "id": "c2",
+            "points_awarded": 1,
+            "max_points": 4,
+            "comment": "Partly covered: Each intermediate pass is shown, not only the final array."
+        }
+    ],
+    "feedback": "2/10. The rubric still needs: The final array after the requested passes is correct; Each intermediate pass is shown, not only the final array. Compare your answer with the reference: After each pass: [4, 1, 8, 2, 9] then [1, 4, 2, 8, 9]",
+    "misconception_tags": [],
+    "trace_id": "t_89c75e95a94c",
+    "schema_version": "1.0"
+}
+PASS  score equals the sum of criteria points
+PASS  is_correct follows the 70% rule
+
+== POST /quiz/submit  (full reference answer)
+{
+    "question_id": "q_grad_2321e354",
+    "student_id": "s_smoke_1798513348",
+    "score": 8,
+    "max_score": 10,
+    "is_correct": true,
+    "criteria_results": [
+        {
+            "id": "c1",
+            "points_awarded": 3,
+            "max_points": 4,
+            "comment": "Partly covered: Computes the gradient 2w at the starting point."
+        },
+        {
+            "id": "c2",
+            "points_awarded": 5,
+            "max_points": 6,
+            "comment": "Partly covered: Applies the update rule w - learning_rate * gradient correctly."
+        }
+    ],
+    "feedback": "Passing at 8/10. To reach full marks, add: Computes the gradient 2w at the starting point; Applies the update rule w - learning_rate * gradient correctly.",
+    "misconception_tags": [],
+    "trace_id": "t_606d5ce32bca",
+    "schema_version": "1.0"
+}
+PASS  a real attempt is graded
+
+== GET /students/{id}/progress
+{
+    "student_id": "s_smoke_1798513348",
+    "topics": [
+        {
+            "topic": "sorting",
+            "mastery": 0.41,
+            "attempts": 1
+        },
+        {
+            "topic": "gradient_descent",
+            "mastery": 0.59,
+            "attempts": 1
+        }
+    ],
+    "top_misconceptions": [],
+    "trace_id": "t_7a79d45da4f7"
+}
+PASS  mastery moved for both topics
+
+== GET /students/{id}/next-activity
+{
+    "activity": {
+        "type": "practice",
+        "topic": "sorting",
+        "difficulty": "easy"
+    },
+    "reason": "Mastery on sorting is 0.41; short easy questions rebuild the basics.",
+    "trace_id": "t_fcc580ab166a"
+}
+PASS  an activity with a reason
+
+== POST /quiz/submit  (unknown question)
+{"error":{"code":"QUESTION_NOT_FOUND","message":"question q_missing does not exist"}}
+PASS  unknown question uses the error shape
+
+== POST /quiz/generate  (invalid body)
+{"error":{"code":"INVALID_INPUT","message":"topic: Input should be 'sorting', 'graph_traversal' or 'gradient_descent'; difficulty: Field required"}}
+PASS  invalid input uses the error shape
+
+== GET /_ready
+{
+    "status": "ok",
+    "database": true,
+    "store": "MemoryStore",
+    "retriever": "demo_fixture",
+    "llm": "template",
+    "question_generator": "local",
+    "grader": "local"
+}
+PASS  readiness lists the live components
+
+== 14 passed, 0 failed  (student s_smoke_1798513348)
