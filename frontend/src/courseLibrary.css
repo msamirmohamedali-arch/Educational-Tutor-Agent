@@ -1,0 +1,23 @@
+.course-library{display:grid;gap:22px;max-width:1180px;margin:0 auto}
+.course-library .panel{padding:24px}
+.course-library .panel-heading h3{display:flex;align-items:center;gap:10px}
+.course-tabs{display:flex;gap:10px;margin:18px 0}
+.course-library form{display:grid;gap:14px}
+.course-library label{display:grid;gap:7px;color:inherit;font-size:14px;font-weight:600}
+.course-library input:not([type=file]),.course-library select{width:100%;box-sizing:border-box;background:#151523;color:#eeeaf8;border:1px solid #39334b;padding:12px;border-radius:9px;font:inherit}
+.course-library small,.course-note{font-size:12px;color:#a6a1b5;font-weight:400;overflow-wrap:anywhere}
+.course-library .course-file-drop{border:1px dashed #9e87e2;border-radius:12px;background:#26203c;padding:24px;text-align:center;justify-items:center;cursor:pointer;color:#ded2ff}
+.course-file-drop input[type=file]{max-width:100%;font-size:13px;color:#d7c9ff}
+.course-file-drop input::file-selector-button{border:0;padding:9px 12px;margin:5px;border-radius:7px;background:#8c6fe4;color:#fff;cursor:pointer}
+.course-file-list{margin:0;padding-left:20px;overflow-wrap:anywhere}
+.course-success{margin-top:14px;color:#9de5ba;background:#123528;padding:13px;border-radius:8px;display:flex;align-items:center;gap:9px}
+.course-library .api-error{margin-top:12px}
+.course-row{display:flex;align-items:center;gap:14px;border-top:1px solid #353044;padding:16px 0;flex-wrap:wrap}
+.course-row-icon{display:grid;place-items:center;width:46px;height:46px;background:#30244c;color:#c4a8ff;border-radius:11px}
+.course-row-info{flex:1;display:grid;gap:5px;min-width:150px;overflow-wrap:anywhere}
+.course-row-info details{color:#a6a1b5;font-size:12px}
+.course-row-info ul{padding-left:18px}
+.course-source{padding:14px;border:1px solid #353044;border-radius:10px;margin-top:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.course-source strong{display:flex;align-items:center;gap:6px;color:#c9b7ff;font-size:13px}
+.course-source p{font-size:14px;line-height:1.6;margin:9px 0 0}
+@media(max-width:600px){.course-library .panel{padding:16px}.course-row-info{min-width:calc(100% - 70px)}}
