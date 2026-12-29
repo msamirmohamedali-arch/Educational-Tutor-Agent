@@ -1,9 +1,15 @@
 """Question Generator agent.
 
-`LocalQuestionGenerator` builds `Question` documents from question_bank.py.
-`HttpQuestionGenerator` calls Noureen's generator service and validates every
-question it returns against contracts/models.py before the API hands any of it
-out. Setting QUESTION_GENERATOR_BASE_URL switches between them.
+`LocalQuestionGenerator` builds `Question` documents from question_bank.py for the
+three taught topics. `HttpQuestionGenerator` calls Noureen's generator service and
+validates every question it returns against contracts/models.py before the API
+hands any of it out. Setting QUESTION_GENERATOR_BASE_URL switches between them.
+
+`CourseQuestionGenerator` (course_questions.py) covers every other topic: a course
+added through the Course Library has no template bank, so its questions are built
+from the retrieved course material and labelled `origin="course_retrieval"`.
+`TopicRoutingGenerator` picks between the two on the topic, so a quiz request works
+for a taught topic and for an uploaded course.
 """
 from __future__ import annotations
 
@@ -13,9 +19,11 @@ import uuid
 from typing import Protocol
 
 import httpx
-from contracts.models import Question
+from contracts.models import Question, is_taught_topic
 
 from ..errors import UpstreamError
+from ..rag.client import Retriever
+from .course_questions import CourseQuestionGenerator
 from .question_bank import CATALOGUE, MAX_SCORE, QSpec
 
 log = logging.getLogger("tutor.question_generator")
@@ -56,6 +64,7 @@ class LocalQuestionGenerator:
     """Stand-in generator: 12 templates per topic, 4 per difficulty."""
 
     name = "local"
+    origin = "template_bank"
 
     def __init__(self, seed: int | None = None) -> None:
         self.seed = seed
@@ -83,6 +92,7 @@ class HttpQuestionGenerator:
     """Noureen's generator: POST {base}/generate -> {"questions": [Question, ...]}."""
 
     name = "http"
+    origin = "external_service"
 
     def __init__(self, base_url: str, timeout: float = 15.0) -> None:
         self.base_url = base_url.rstrip("/")
@@ -108,9 +118,37 @@ class HttpQuestionGenerator:
         return questions
 
 
-def build_question_generator(base_url: str, timeout: float) -> QuestionGenerator:
+def build_question_generator(
+    base_url: str, timeout: float, retriever: Retriever | None = None, k: int = 4
+) -> QuestionGenerator:
     if base_url:
         log.info("using HTTP question generator at %s", base_url)
-        return HttpQuestionGenerator(base_url, timeout)
-    log.info("using local question generator (set QUESTION_GENERATOR_BASE_URL for Noureen's service)")
-    return LocalQuestionGenerator()
+        primary: QuestionGenerator = HttpQuestionGenerator(base_url, timeout)
+    else:
+        log.info("using local question generator (set QUESTION_GENERATOR_BASE_URL for Noureen's service)")
+        primary = LocalQuestionGenerator()
+    if retriever is None:
+        return primary
+    return TopicRoutingGenerator(primary, CourseQuestionGenerator(retriever, k))
+
+
+class TopicRoutingGenerator:
+    """Taught topics keep the template bank or Noureen's service; other topics use retrieval.
+
+    A course added through the Course Library has no template bank and no rubric of
+    its own, so its questions come from the retrieved course material and carry
+    `origin="course_retrieval"`. Everything else goes to the primary generator, which
+    keeps `origin="template_bank"` or `"external_service"`.
+    """
+
+    name = "topic_router"
+
+    def __init__(self, primary: QuestionGenerator, course: CourseQuestionGenerator) -> None:
+        self.primary = primary
+        self.course = course
+
+    def generate(self, *, student_id: str, topic: str, difficulty: str, count: int) -> list[Question]:
+        if is_taught_topic(topic):
+            return self.primary.generate(student_id=student_id, topic=topic, difficulty=difficulty, count=count)
+        log.info("topic %s has no template bank: using course retrieval questions", topic)
+        return self.course.generate(student_id=student_id, topic=topic, difficulty=difficulty, count=count)

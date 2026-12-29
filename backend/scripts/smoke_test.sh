@@ -80,7 +80,8 @@ quiz=$(curl -sf -X POST "${BASE}/quiz/generate" -H 'Content-Type: application/js
   -d "{\"student_id\": \"${STUDENT}\", \"topic\": \"sorting\", \"difficulty\": \"medium\", \"count\": 3}")
 echo "$quiz" | python3 -m json.tool
 check "three questions returned" "$quiz" "len(d['questions']) == 3"
-check "the student view hides answers and rubrics" "$quiz" "all(set(q) == {'question_id','topic','subtopic','difficulty','type','prompt','options'} for q in d['questions'])"
+check "the student view hides answers and rubrics" "$quiz" "all(set(q) == {'question_id','topic','subtopic','difficulty','type','prompt','options','origin'} for q in d['questions'])"
+check "a taught topic is labelled as the template bank" "$quiz" "all(q['origin'] == 'template_bank' for q in d['questions'])"
 
 qid=$(echo "$quiz" | python3 -c "import json,sys; print(json.load(sys.stdin)['questions'][0]['question_id'])")
 

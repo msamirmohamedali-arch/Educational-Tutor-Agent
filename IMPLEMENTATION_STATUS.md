@@ -67,8 +67,9 @@ These results are based on a small preliminary benchmark.
 
 ### Mohamed Samir
 
-- Review the dynamic course API contract.
-- Extend full LangGraph integration to arbitrary courses.
+- Review the dynamic course API contract. Done in contracts v1.1.
+- Extend full LangGraph integration to arbitrary courses. Done in contracts v1.2 for quizzes, grading and
+  mastery, through the generic course-retrieval path described in `docs/backend.md`.
 
 ### Noureen
 
@@ -86,7 +87,7 @@ These results are based on a small preliminary benchmark.
 ## Current Limitations
 
 - Chat supports newly added course topics.
-- Quizzes remain limited to the original supported topics.
+- Quizzes, grading and mastery work for newly added courses through a labelled generic fallback: questions are built from the retrieved course material (`origin: course_retrieval`) and scored by keyword coverage (`graded_by: course_retrieval_overlap`), not by Noureen's generator and grader. The generic path cannot ask for an algorithm trace and cannot judge reasoning.
 - Visual explanations currently use predefined interactive examples.
 - Vision captions require factual and mathematical validation.
 - Local integration currently uses an in-memory student store.

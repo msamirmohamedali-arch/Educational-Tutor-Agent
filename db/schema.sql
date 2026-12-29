@@ -1,10 +1,13 @@
--- Animus CS database schema v1.1 (PostgreSQL). Apply with:
+-- Animus CS database schema v1.2 (PostgreSQL). Apply with:
 --   psql "$DATABASE_URL" -f db/schema.sql
 -- Safe to re-run: every statement uses IF NOT EXISTS. Changes go through pull requests.
--- Tag, topic, difficulty and type lists must match contracts/models.py (tests/test_schema.py checks this).
--- v1.1: ask_log.topic accepts any course ID, matching contracts v1.1 AskRequest.topic. Quiz topics,
--- question topics and topic_mastery stay limited to the three taught topics. A database created
--- from this file and one migrated with db/migrations/002_dynamic_ask_topics.sql end up identical.
+-- Tag, difficulty and type lists must match contracts/models.py (tests/test_schema.py checks this).
+-- v1.1: ask_log.topic accepts any course ID, matching contracts v1.1 AskRequest.topic.
+-- v1.2: questions.topic and topic_mastery.topic accept a course ID too, so a quiz, its grading and
+-- the mastery update work for a course added through the Course Library. The three taught topics
+-- stay valid values. A database created from this file and one migrated with
+-- db/migrations/002_dynamic_ask_topics.sql and db/migrations/003_quiz_course_topics.sql end up
+-- identical.
 
 BEGIN;
 
@@ -15,7 +18,7 @@ CREATE TABLE IF NOT EXISTS students (
 
 CREATE TABLE IF NOT EXISTS questions (
   question_id    TEXT PRIMARY KEY,
-  topic          TEXT NOT NULL CHECK (topic IN ('sorting','graph_traversal','gradient_descent')),
+  topic          TEXT NOT NULL CHECK (topic ~ '^[a-z0-9][a-z0-9_-]{0,79}$'),  -- taught topic or course ID
   subtopic       TEXT NOT NULL,
   difficulty     TEXT NOT NULL CHECK (difficulty IN ('easy','medium','hard')),
   type           TEXT NOT NULL CHECK (type IN ('mcq','short_answer','explain','trace_steps')),
@@ -52,7 +55,7 @@ CREATE TABLE IF NOT EXISTS attempt_misconceptions (
 
 CREATE TABLE IF NOT EXISTS topic_mastery (
   student_id TEXT NOT NULL REFERENCES students(student_id),
-  topic      TEXT NOT NULL CHECK (topic IN ('sorting','graph_traversal','gradient_descent')),
+  topic      TEXT NOT NULL CHECK (topic ~ '^[a-z0-9][a-z0-9_-]{0,79}$'),  -- taught topic or course ID
   mastery    REAL NOT NULL CHECK (mastery BETWEEN 0 AND 1),   -- written by the Planner
   attempts   INT  NOT NULL DEFAULT 0 CHECK (attempts >= 0),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),

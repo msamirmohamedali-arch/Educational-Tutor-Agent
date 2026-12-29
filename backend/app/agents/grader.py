@@ -27,6 +27,7 @@ from contracts.models import (
 )
 
 from ..errors import UpstreamError
+from .course_questions import key_terms
 
 log = logging.getLogger("tutor.grader")
 
@@ -88,6 +89,15 @@ def _coverage(expected: set[str], got: set[str]) -> float:
     return len(expected & got) / len(expected)
 
 
+def _covers(answer: str, expected: str) -> bool:
+    """True when the answer contains the expected word or phrase, ignoring case and suffixes."""
+    want = _tokens(expected)
+    if want and want <= _tokens(answer):
+        return True
+    phrase = " ".join(expected.lower().split())
+    return bool(phrase) and phrase in " ".join(answer.lower().split())
+
+
 class Grader(Protocol):
     name: str
 
@@ -145,6 +155,8 @@ class LocalGrader:
 
     def grade(self, *, question: Question, answer: str, student_id: str, trace_id: str) -> GraderOutput:
         cleaned = " ".join((answer or "").split())
+        if question.origin == "course_retrieval":
+            return self._grade_course_question(question, cleaned, student_id, trace_id)
         if question.type == "mcq":
             results, score, feedback = self._grade_mcq(question, cleaned)
         elif len(cleaned) < 2:
@@ -163,6 +175,88 @@ class LocalGrader:
             criteria_results=results,
             feedback=feedback,
             misconception_tags=_misconception_tags(question, cleaned, score),
+            graded_by="local_rubric",
+            trace_id=trace_id,
+        )
+
+    # -- generic course questions --------------------------------------------
+    def _grade_course_question(self, question: Question, answer: str, student_id: str,
+                               trace_id: str) -> GraderOutput:
+        """Score a course-retrieval question by keyword coverage of its passage.
+
+        The question carries the retrieved passage as its reference answer, and its
+        rubric criteria were built from that passage's key terms in order, so the
+        terms are recomputed here with the same function to know which criterion is
+        about which term. Nothing is invented: every point comes from a term the
+        course material actually uses.
+        """
+        max_score = question.rubric.max_score
+        source = question.source_refs[0] if question.source_refs else None
+        where = f"{source.doc} page {source.page}" if source else "the retrieved course passage"
+
+        if not answer:
+            return GraderOutput(
+                question_id=question.question_id,
+                student_id=student_id,
+                score=0,
+                max_score=max_score,
+                is_correct=False,
+                criteria_results=self._zero(question),
+                feedback=(
+                    f"No answer was submitted, so nothing could be matched against {where}. "
+                    "This question comes from the generic course-retrieval path."
+                ),
+                misconception_tags=[],
+                graded_by="course_retrieval_overlap",
+                trace_id=trace_id,
+            )
+
+        terms = key_terms(question.reference_answer, len(question.rubric.criteria))
+        got = _tokens(answer)
+        results: list[CriterionResult] = []
+        missing: list[str] = []
+        for index, criterion in enumerate(question.rubric.criteria):
+            if criterion.id == "term":
+                label = question.reference_answer
+                covered = _covers(answer, label)
+                comment = (
+                    f"Gives the missing term '{label}'." if covered
+                    else f"Does not give the term the passage uses: '{label}'."
+                )
+            else:
+                label = terms[index] if index < len(terms) else ""
+                covered = bool(label) and (label.lower() in got or _covers(answer, label))
+                comment = f"Mentions '{label}'." if covered else f"Does not mention '{label}'."
+            if not covered and label:
+                missing.append(label)
+            results.append(
+                CriterionResult(
+                    id=criterion.id,
+                    points_awarded=criterion.points if covered else 0,
+                    max_points=criterion.points,
+                    comment=comment,
+                )
+            )
+
+        score = sum(r.points_awarded for r in results)
+        is_correct = score >= PASS_THRESHOLD * max_score
+        note = (
+            f"Scored {score}/{max_score} against {where} by keyword coverage. This is the generic "
+            "course-retrieval grader, not the rubric grader: it checks whether the answer uses the "
+            "terms the course material uses, and it cannot judge reasoning or wording."
+        )
+        if missing:
+            note += " The answer did not use: " + ", ".join(dict.fromkeys(missing)) + "."
+        return GraderOutput(
+            question_id=question.question_id,
+            student_id=student_id,
+            score=score,
+            max_score=max_score,
+            is_correct=is_correct,
+            criteria_results=results,
+            feedback=note,
+            misconception_tags=[] if is_correct else ["other"],
+            graded_by="course_retrieval_overlap",
             trace_id=trace_id,
         )
 
@@ -304,14 +398,35 @@ class HttpGrader:
         except Exception as exc:
             raise UpstreamError(f"grader service failed: {exc}") from exc
         try:
+            body = {**body, "graded_by": "external_service"}
             return GraderOutput.model_validate(body)
         except Exception as exc:
             raise GraderContractError(f"grader output breaks the contract: {exc}") from exc
 
 
+class RoutingGrader:
+    """Generic course questions go to the local overlap grader, everything else to `primary`."""
+
+    def __init__(self, primary: Grader, generic: Grader) -> None:
+        self.primary = primary
+        self.generic = generic
+
+    @property
+    def name(self) -> str:
+        if self.primary is self.generic:
+            return getattr(self.primary, "name", "local")
+        return f"{getattr(self.primary, 'name', 'primary')}+course_overlap"
+
+    def grade(self, *, question: Question, answer: str, student_id: str, trace_id: str) -> GraderOutput:
+        if question.origin == "course_retrieval":
+            return self.generic.grade(question=question, answer=answer, student_id=student_id, trace_id=trace_id)
+        return self.primary.grade(question=question, answer=answer, student_id=student_id, trace_id=trace_id)
+
+
 def build_grader(base_url: str, timeout: float) -> Grader:
+    generic = LocalGrader()
     if base_url:
         log.info("using HTTP grader at %s", base_url)
-        return HttpGrader(base_url, timeout)
+        return RoutingGrader(HttpGrader(base_url, timeout), generic)
     log.info("using local rubric grader (set GRADER_BASE_URL for Noureen's service)")
-    return LocalGrader()
+    return RoutingGrader(generic, generic)

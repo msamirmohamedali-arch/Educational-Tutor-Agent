@@ -12,6 +12,7 @@ models themselves.
 | `POST /api/v1/ask` | real | Retrieval + answer composition, logged to `ask_log` |
 | `POST /api/v1/quiz/generate` | real | Contract-valid questions, stored in `questions` |
 | `POST /api/v1/quiz/submit` | real | Rubric grading, `attempts` + `attempt_misconceptions`, mastery update |
+| Quiz, grading and mastery for a course added to the library | real (generic) | Questions built from the retrieved course material, scored by keyword coverage; labelled `course_retrieval` / `course_retrieval_overlap` |
 | `GET /api/v1/students/{id}/progress` | real | Reads `topic_mastery` and misconception counts |
 | `GET /api/v1/students/{id}/next-activity` | real | Planner policy below |
 | `GET /api/v1/health` | real | `{"status": "ok"}` |
@@ -25,6 +26,63 @@ models themselves.
 
 The three stand-ins sit behind adapter interfaces, so swapping one is an
 environment variable, not a code change.
+
+## Courses with no template bank (v1.2)
+
+`/ask` has accepted a course ID since v1.1; v1.2 brings quizzes, grading and mastery with it, so a
+course added through the Course Library is no longer a dead end after the chat answer.
+
+- **Questions.** `backend/app/agents/course_questions.py` retrieves chunks for the course and builds
+  two kinds of question from the passages it gets: a fill-in-the-blank on a term the passage repeats,
+  and "explain X as this course presents it". The reference answer is the retrieved passage, the rubric
+  criteria are that passage's own key terms, and `source_refs` names the document and page. Every
+  question carries `origin: "course_retrieval"`. When the course has no indexed material the request
+  fails with `UPSTREAM_ERROR`; nothing is invented.
+- **Grading.** `LocalGrader` scores those questions by keyword coverage of the stored passage and
+  returns `graded_by: "course_retrieval_overlap"`, with feedback that says in words that it is the
+  generic grader and cannot judge reasoning.
+- **Routing.** `TopicRoutingGenerator` sends the three taught topics to the template bank or to
+  Noureen's service, and everything else to the retrieval path. `RoutingGrader` sends generic questions
+  to the local overlap grader and everything else to the configured grader, so a course with no rubric
+  never reaches a rubric grader that has nothing to score it against.
+
+How good is it? Weaker than the real generator and grader, and labelled so nobody has to guess. It
+cannot ask for an algorithm trace, its questions are only as good as the retrieval behind them, and
+its score is keyword coverage rather than judgement. It is the difference between "no quizzes for a new
+course" and "a labelled fallback that works".
+
+### What was actually run
+
+PostgreSQL 16.2, the real RAG service, a lecture uploaded to a course that did not exist before, and
+the real API:
+
+```bash
+# 1. RAG service, then upload one lecture to a new course
+python -m uvicorn rag_service.api:app --port 8001
+curl -H "X-Animus-Local: 1" -F topic=ml_foundations \
+     -F "files=@ml_foundations_lecture.pdf;type=application/pdf" \
+     http://127.0.0.1:8001/courses/upload          # {"indexed": true, "chunks": 3}
+
+# 2. API on Postgres, pointed at that service
+DATABASE_URL=postgresql://tutor@127.0.0.1:5432/tutor RAG_BASE_URL=http://127.0.0.1:8001 \
+  python -m uvicorn app.main:app --port 8000 --app-dir backend
+```
+
+Observed on that run:
+
+| Step | Result |
+|---|---|
+| `POST /quiz/generate` topic `ml_foundations`, count 4 | 4 questions, all `origin: course_retrieval`, types `short_answer` and `explain`, `source_refs` on pages 1 to 3 of the uploaded lecture |
+| `POST /quiz/submit` weak answer ("not sure") | 0/10, `is_correct: false`, `graded_by: course_retrieval_overlap`, tag `other`, mastery 0.5 to 0.35 |
+| `POST /quiz/submit` strong answer (the passage's own wording) | 10/10, `is_correct: true`, `graded_by: course_retrieval_overlap`, mastery 0.35 to 0.545 |
+| `GET /students/s_quiz/progress` | `ml_foundations` mastery 0.545 with 2 attempts |
+| `GET /students/s_quiz/next-activity` | `practice` on `ml_foundations`, difficulty `medium` |
+| `POST /quiz/generate` topic `sorting` | 2 questions, `origin: template_bank`, graded `local_rubric` |
+| `questions` / `attempts` / `topic_mastery` in Postgres | 4 + 2 question rows with `schema_version` 1.2, 3 attempt rows, mastery rows for both topics |
+
+Schema parity: a database created from `db/schema.sql` and a database migrated with
+`db/migrations/002_dynamic_ask_topics.sql` and `db/migrations/003_quiz_course_topics.sql` end up with
+the same 36 columns, 21 constraints and 8 indexes.
 
 ## Run it
 

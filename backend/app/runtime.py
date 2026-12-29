@@ -74,7 +74,9 @@ def build_runtime(settings: Settings) -> Runtime:
         settings.llm_api_key, settings.llm_timeout,
     )
     explainer = Explainer(retriever, llm, k=settings.retrieval_k, history_turns=settings.history_turns)
-    generator = build_question_generator(settings.question_generator_base_url, settings.adapter_timeout)
+    generator = build_question_generator(
+        settings.question_generator_base_url, settings.adapter_timeout, retriever, settings.retrieval_k
+    )
     grader = build_grader(settings.grader_base_url, settings.adapter_timeout)
     planner = Planner(store)
     checkpointer = build_checkpointer(settings)
