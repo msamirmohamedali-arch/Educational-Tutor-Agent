@@ -33,17 +33,60 @@ class Search:
         if method=="tfidf":
             self.vec=TfidfVectorizer(ngram_range=(1,2),sublinear_tf=True)
             self.matrix=self.vec.fit_transform(texts)
+        elif method=="hybrid":
+            from .ollama_embeddings import embed
+            self.vec=TfidfVectorizer(ngram_range=(1,2),sublinear_tf=True)
+            self.tfidf_matrix=self.vec.fit_transform(texts)
+            self.dense_matrix=embed(texts)
+        elif method=="ollama_dense":
+            from .ollama_embeddings import embed
+            self.matrix=embed(texts)
         elif method=="dense":
             import faiss
             from sentence_transformers import SentenceTransformer
             self.encoder=SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2",device="cpu")
             matrix=np.asarray(self.encoder.encode(texts,normalize_embeddings=True),dtype="float32")
             self.index=faiss.IndexFlatIP(matrix.shape[1]);self.index.add(matrix)
-        else:raise ValueError("RAG_METHOD must be tfidf or dense")
+        else:raise ValueError("RAG_METHOD must be tfidf, dense, ollama_dense or hybrid")
     def retrieve(self,query,k):
         if self.method=="tfidf":
             scores=(self.matrix@self.vec.transform([query]).T).toarray().ravel()
             ranked=[(int(i),float(scores[i])) for i in np.argsort(-scores,kind="stable") if scores[i]>0][:k]
+        elif self.method=="hybrid":
+            from .ollama_embeddings import embed
+
+            sparse_scores=(
+                self.tfidf_matrix @ self.vec.transform([query]).T
+            ).toarray().ravel()
+
+            q=embed([query],is_query=True)[0]
+            dense_scores=self.dense_matrix @ q
+
+            sparse_rank=[
+                int(i) for i in np.argsort(-sparse_scores,kind="stable")
+                if sparse_scores[i]>0
+            ][:20]
+
+            dense_rank=[
+                int(i) for i in np.argsort(-dense_scores,kind="stable")
+            ][:20]
+
+            fusion={}
+
+            for ranking in (sparse_rank,dense_rank):
+                for rank,i in enumerate(ranking,start=1):
+                    fusion[i]=fusion.get(i,0.0)+1.0/(60+rank)
+
+            ranked=sorted(
+                fusion.items(),
+                key=lambda item:(-item[1],item[0])
+            )[:k]
+
+        elif self.method=="ollama_dense":
+            from .ollama_embeddings import embed
+            q=embed([query],is_query=True)[0]
+            scores=self.matrix @ q
+            ranked=[(int(i),float(scores[i])) for i in np.argsort(-scores,kind="stable")[:k]]
         else:
             q=np.asarray(self.encoder.encode([query],normalize_embeddings=True),dtype="float32")
             scores,ids=self.index.search(q,min(k,len(self.rows)))
