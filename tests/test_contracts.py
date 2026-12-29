@@ -1,9 +1,11 @@
 import json, pathlib, pytest
-from contracts.models import (Question, GraderOutput, ProgressResponse, NextActivityResponse, to_student_view)
+from contracts.models import (AskRequest, Question, GraderOutput, ProgressResponse, NextActivityResponse,
+                             to_student_view)
 
 EX = pathlib.Path(__file__).parent.parent / "contracts" / "examples"
 MAP = {"question.json": Question, "grader_output.json": GraderOutput,
-       "progress_response.json": ProgressResponse, "next_activity_response.json": NextActivityResponse}
+       "progress_response.json": ProgressResponse, "next_activity_response.json": NextActivityResponse,
+       "ask_request.json": AskRequest}
 
 
 def load(name):
@@ -46,3 +48,10 @@ def test_unknown_tag_rejected():
     bad["misconception_tags"] = ["made_up_tag"]
     with pytest.raises(ValueError):
         GraderOutput.model_validate(bad)
+
+
+def test_ask_accepts_an_uploaded_course_topic():
+    # v1.1: any course ID that could be an indexed course folder is a valid ask topic.
+    assert AskRequest.model_validate({"student_id": "s_001", "topic": "optimization", "message": "hi"}).topic == "optimization"
+    with pytest.raises(ValueError):
+        AskRequest.model_validate({"student_id": "s_001", "topic": "Optimization Course", "message": "hi"})
