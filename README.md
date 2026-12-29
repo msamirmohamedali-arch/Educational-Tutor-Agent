@@ -91,3 +91,9 @@ See docs/multimodal-setup.md for integration instructions.
 Dynamic course chat is supported. Extending quizzes, grading
 and mastery tracking to new courses requires further integration.
 
+
+## Project Status
+
+See [Implementation Status](IMPLEMENTATION_STATUS.md)
+for completed features, current limitations and remaining work.
+
