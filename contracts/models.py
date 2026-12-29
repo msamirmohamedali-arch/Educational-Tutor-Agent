@@ -1,9 +1,12 @@
-"""Animus CS shared contracts (v1.0). Single source of truth for API and Grader formats.
-Change via pull request, announce in the group chat, and bump SCHEMA_VERSION."""
+"""Animus CS shared contracts (v1.1). Single source of truth for API and Grader formats.
+Change via pull request, announce in the group chat, and bump SCHEMA_VERSION.
+
+v1.1 widens AskRequest.topic from the three fixed topics to any course ID, so /ask can answer on a
+course a student uploaded. Quiz, grading, mastery and the rest of the contract are unchanged."""
 from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 PASS_THRESHOLD = 0.7  # is_correct is true when score >= 70% of max_score
 
 Topic = Literal["sorting", "graph_traversal", "gradient_descent"]

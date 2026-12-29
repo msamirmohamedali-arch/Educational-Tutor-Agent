@@ -4,7 +4,8 @@ All nine supplied Optimization lectures (239 PDF pages) are included privately,
 as the first real course. No new production corpus uses invented course notes.
 The older `hana/` folder is a legacy synthetic pilot only: use `rag_service/`
 for the real integration. No LoRA training or new weights are claimed.
-No current main backend source was supplied; the shared contract was not edited.
+The shared contract is version 1.1: `AskRequest.topic` was widened from the three fixed topics to a
+validated course ID so `/ask` can answer on an uploaded course. Nothing else in the contract changed.
 The team's backend remains responsible for explanations, generation and grading.
 
 ## Start Hana's API on Windows / VS Code
@@ -37,9 +38,9 @@ automatically. Run ingestion and restart the API. Example: `data_structures`.
 The general Optimization collection includes all lectures; an optional alias
 in topic_aliases.json maps the existing shared backend's gradient_descent topic
 to lectures 2–6, without copying source files. Sorting and graph traversal have
-no real lectures yet. The existing team backend still limits accepted topics
-to three; arbitrary course IDs require Samir and Nour​een to expand their
-shared topic contracts, generator, grader and database if necessary.
+no real lectures yet. `/ask` accepts any course ID since contract v1.1; quizzes, grading and mastery
+still cover only the three taught topics, so a new course can be discussed but
+not yet quizzed until the generator, grader and database are widened.
 
 ## Visual understanding
 PDF text is extracted page by page. Reviewed visual descriptions are indexed

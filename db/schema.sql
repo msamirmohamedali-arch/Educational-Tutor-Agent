@@ -1,7 +1,10 @@
--- Animus CS database schema v1.0 (PostgreSQL). Apply with:
+-- Animus CS database schema v1.1 (PostgreSQL). Apply with:
 --   psql "$DATABASE_URL" -f db/schema.sql
 -- Safe to re-run: every statement uses IF NOT EXISTS. Changes go through pull requests.
 -- Tag, topic, difficulty and type lists must match contracts/models.py (tests/test_schema.py checks this).
+-- v1.1: ask_log.topic accepts any course ID, matching contracts v1.1 AskRequest.topic. Quiz topics,
+-- question topics and topic_mastery stay limited to the three taught topics. A database created
+-- from this file and one migrated with db/migrations/002_dynamic_ask_topics.sql end up identical.
 
 BEGIN;
 
@@ -59,7 +62,7 @@ CREATE TABLE IF NOT EXISTS topic_mastery (
 CREATE TABLE IF NOT EXISTS ask_log (
   ask_id     BIGSERIAL PRIMARY KEY,
   student_id TEXT NOT NULL REFERENCES students(student_id),
-  topic      TEXT CHECK (topic IS NULL OR topic IN ('sorting','graph_traversal','gradient_descent')),
+  topic      TEXT CHECK (topic IS NULL OR topic ~ '^[a-z0-9][a-z0-9_-]{0,79}$'),  -- course ID, any indexed course
   message    TEXT NOT NULL,
   answer     TEXT NOT NULL,
   sources    JSONB NOT NULL DEFAULT '[]',            -- [{doc, page}] as returned by /ask
