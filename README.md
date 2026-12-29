@@ -24,3 +24,57 @@ bash backend/scripts/smoke_test.sh # full student journey against a live server
 No database, model server or network is needed for the local run: the backend
 falls back to an in-memory store, a demo fixture corpus and a deterministic
 grader, and every fallback is labelled in `docs/backend.md`.
+
+## Multimodal RAG - Hana Nasser
+
+- Multi-course PDF and PowerPoint ingestion.
+- TF-IDF retrieval and optional dense embeddings.
+- Source document and page tracking.
+- Local vision analysis using Gemma 3.
+- Reviewed visual descriptions for grounded retrieval.
+- FastAPI retrieval endpoint compatible with the backend.
+
+## Retrieval Evaluation
+
+| Metric | Result |
+|---|---:|
+| University Lectures | 9 |
+| PDF Pages | 239 |
+| Total Chunks | 245 |
+| Hit@1 | 81.25% |
+| Hit@3 | 93.75% |
+| MRR@5 | 85.42% |
+| Visual Hit@3 | 80% |
+
+These are preliminary results from a small pilot benchmark.
+Private lecture materials are not included in this public repository.
+
+## Team Members
+
+| Member | Responsibility |
+|---|---|
+| Mohamed Samir | Backend and LangGraph |
+| Hana Nasser | Dataset, RAG, Vision and Evaluation |
+| Reem Gamal | Frontend and Visual Learning |
+| Noureen Lotfy | Question Generation and Grading |
+| Mohamed Atef | MLOps and Database |
+
+## RAG Service
+
+Install dependencies:
+
+    pip install -r rag_service/requirements.txt
+
+Run the retrieval API:
+
+    python -m uvicorn rag_service.api:app --port 8001
+
+See docs/multimodal-setup.md for integration instructions.
+
+## Future Work
+
+- LoRA fine-tuning.
+- Automated validation of visual descriptions.
+- Full multi-course backend integration.
+- Dynamic 3D visualization generation.
+
