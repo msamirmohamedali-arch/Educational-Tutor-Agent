@@ -1,6 +1,6 @@
 """Animus CS shared contracts (v1.0). Single source of truth for API and Grader formats.
 Change via pull request, announce in the group chat, and bump SCHEMA_VERSION."""
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 SCHEMA_VERSION = "1.0"
@@ -126,7 +126,7 @@ class ErrorResponse(BaseModel):
 
 class AskRequest(BaseModel):
     student_id: str
-    topic: Optional[Topic] = None
+    topic: Optional[Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,79}$")]] = None
     message: str
 
 

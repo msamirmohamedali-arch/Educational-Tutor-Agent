@@ -78,3 +78,16 @@ See docs/multimodal-setup.md for integration instructions.
 - Full multi-course backend integration.
 - Dynamic 3D visualization generation.
 
+
+## Dynamic Course Library
+
+- Add new courses directly from the student interface.
+- Upload PDF and PowerPoint lectures.
+- Automatically extract and index course content.
+- Update retrieval without restarting the server.
+- Select newly added courses in the AI Tutor.
+- Detect duplicate uploads and validate lecture files.
+
+Dynamic course chat is supported. Extending quizzes, grading
+and mastery tracking to new courses requires further integration.
+

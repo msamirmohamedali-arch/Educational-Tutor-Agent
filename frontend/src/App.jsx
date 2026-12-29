@@ -10,6 +10,7 @@ import {
 import "./index.css";
 import VisualLearning from "./VisualLearning.jsx";
 import ResponseVisual from "./ResponseVisual.jsx";
+import CourseLibrary, {getCourses} from "./CourseLibrary.jsx";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 const STUDENT = "s_001";
@@ -45,6 +46,11 @@ function App() {
   ]);
   const [message, setMessage] = useState("");
   const [topic, setTopic] = useState(topics[0].id);
+  const [chatTopic,setChatTopic]=useState("gradient_descent");
+  const [courses,setCourses]=useState([]);
+  const chatTopics=[...new Map([...topics,...courses.map(c=>({id:c.id,name:c.name,icon:BookOpen}))].map(t=>[t.id,t])).values()];
+  useEffect(()=>{getCourses().then(setCourses).catch(()=>{});},[]);
+
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(null);
   const [questions, setQuestions] = useState([]);
@@ -80,7 +86,7 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           student_id: STUDENT,
-          topic: topic || null,
+          topic: chatTopic || null,
           message: current
         })
       });
@@ -89,7 +95,7 @@ function App() {
       setMessages(prev => [...prev, {
         role: "assistant",
         text: data.answer,
-        sources: data.sources, topic, visualization:data.visualization, showVisual: /visual|graph|plot|draw|3d|diagram|رسم|شكل/i.test(current) || Boolean(data.visualization)
+        sources: data.sources, topic:chatTopic, visualization:data.visualization, showVisual: /visual|graph|plot|draw|3d|diagram|رسم|شكل/i.test(current) || Boolean(data.visualization)
       }]);setApiOnline(true);
     } catch (e) {
       setMessages(prev=>[...prev,{role:"error",text:e.message}]);
@@ -154,6 +160,7 @@ function App() {
   const nav = [
     { id: "dashboard", label: "Overview", icon: LayoutDashboard },
     { id: "chat", label: "AI Tutor", icon: MessageCircle },
+    { id: "courses", label: "Course Library", icon: BookOpen },
     { id: "quiz", label: "Practice & Quizzes", icon: Brain },
     { id: "progress", label: "My Progress", icon: BarChart3 },
     { id: "visuals", label: "Visual Learning", icon: Layers }
@@ -226,7 +233,7 @@ function App() {
                   <h1>Welcome back, <span>Student!</span></h1>
                   <p>Ready to turn today's curiosity into knowledge?</p>
                 </div>
-                <button className="primary-button" onClick={() => go("chat")}><MessageCircle size={17}/> Ask your tutor</button>
+                <button className="primary-button" onClick={() => go("courses")}><Plus size={17}/> Add New Course</button>
               </section>
 
               <section className="hero-card">
@@ -275,6 +282,7 @@ function App() {
             </>
           )}
 
+          {page === "courses" && <CourseLibrary courses={courses} onCourses={setCourses} onOpenTopic={id=>{setChatTopic(id);go("chat")}}/>}
           {page === "chat" && (
             <section className="chat-layout">
               <div className="section-heading"><div className="eyebrow"><Sparkles size={14}/> AI LEARNING ASSISTANT</div><h1>Chat with <span>Animus</span></h1><p>Your personal Computer Science tutor, ready to help.</p></div>
@@ -287,7 +295,7 @@ function App() {
                   </div></div>)}
                   {loading && <div className="typing">Animus is thinking...</div>}
                 </div>
-                <div className="chat-controls"><label>Topic</label><select value={topic} onChange={e=>setTopic(e.target.value)}>{topics.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+                <div className="chat-controls"><label>Course / topic</label><select value={chatTopic} onChange={e=>setChatTopic(e.target.value)}>{chatTopics.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="secondary-button" onClick={()=>go("courses")}><Plus size={15}/> Add lecture</button></div>
                 <form className="chat-input" onSubmit={e=>{e.preventDefault();sendMessage();}}><input value={message} onChange={e=>setMessage(e.target.value)} placeholder="Ask anything about Computer Science..." /><button disabled={loading || !message.trim()}><Send size={18}/></button></form>
                 <div className="chat-disclaimer">Animus can make mistakes. Verify important information with your course materials.</div>
               </div>
