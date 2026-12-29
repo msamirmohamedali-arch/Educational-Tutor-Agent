@@ -28,6 +28,7 @@ from contracts.models import (
     QuizSubmitRequest,
 )
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .config import get_settings
@@ -57,6 +58,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 install_error_handlers(app)
+
+# The student UI is a browser app on another origin (Vite dev server, or a
+# static host later), so the API has to answer CORS preflights and expose the
+# trace header. Origins come from CORS_ALLOW_ORIGINS; see docs/backend.md.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(settings.cors_origins),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Trace-Id"],
+    expose_headers=["X-Trace-Id"],
+    max_age=600,
+)
 
 
 @app.middleware("http")

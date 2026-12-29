@@ -78,6 +78,12 @@ Errors always use one shape:
 | `UPSTREAM_ERROR` | 502 | the RAG, generator or grader service failed, or broke the contract |
 | `INTERNAL_ERROR` | 500 | anything unexpected |
 
+The student UI is a browser app on another origin, so the API answers CORS
+preflights and exposes `X-Trace-Id` to the page. Allowed origins come from
+`CORS_ALLOW_ORIGINS` (comma-separated); the defaults cover the Vite dev server
+on port 5173 and the API's own port. A new frontend host needs its origin added
+there, or its requests fail in the browser before they reach the API.
+
 `GET /_ready` is an internal readiness probe for Compose (database reachable,
 which components are live). It is not part of the contract and is hidden from
 the docs page.
@@ -221,6 +227,7 @@ misconception tag on that topic when there is one.
 | `GRADER_ATTEMPTS` | `2` | total grading attempts before giving up |
 | `RETRIEVAL_K` | `4` | passages per `/ask` |
 | `HISTORY_TURNS` | `6` | earlier turns the Explainer sees |
+| `CORS_ALLOW_ORIGINS` | `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:8000`, `http://127.0.0.1:8000` | comma-separated browser origins allowed to call the API |
 
 ## What is not done yet
 
