@@ -1,11 +1,11 @@
-# Animus CS: API and Data Contracts (v1.0)
+# Animus CS: API and Data Contracts (v1.2)
 
 Shared agreements between backend, UI, grader, model and database work. The code in `contracts/models.py` is the source of truth; this page explains it.
 
 ## Decisions
 | Decision | Value |
 |---|---|
-| Topics for quiz, grading and mastery | `sorting`, `graph_traversal`, `gradient_descent` |
+| Topics for quiz, grading and mastery (v1.2) | one of the three taught topics (`sorting`, `graph_traversal`, `gradient_descent`) or any course ID matching `^[a-z0-9][a-z0-9_-]{0,79}$` |
 | Topic for `/ask` (v1.1) | any course ID matching `^[a-z0-9][a-z0-9_-]{0,79}$`, so an uploaded course can be discussed before it has quizzes |
 | Scoring | 0 to 10 per question (`max_score` = 10) |
 | Question types | `mcq`, `short_answer`, `explain`, `trace_steps` |
@@ -36,12 +36,31 @@ Shared agreements between backend, UI, grader, model and database work. The code
 3. The UI only receives `StudentQuestion`. Reference answers, rubrics and hints stay on the server.
 4. Grader `score` equals the sum of `points_awarded`, and never exceeds `max_score`.
 5. Misconception tags come only from the fixed list below. The orchestrator validates Grader output and retries on failure.
+6. A `Question` says which generator produced it in `origin` (`template_bank`, `external_service` or `course_retrieval`), and a `GraderOutput` says which grader scored it in `graded_by` (`local_rubric`, `external_service` or `course_retrieval_overlap`). Both default to the v1.1 values, so older payloads and stored questions stay valid.
 
 ## Version history
 | Version | Change |
 |---|---|
+| 1.2 | Quiz, grading and mastery widened to a course added through the Course Library. `Question.topic`, `StudentQuestion.topic`, `QuizGenerateRequest.topic`, `TopicProgress.topic` and `Activity.topic` accept a taught topic or a course ID. `Question.origin` and `GraderOutput.graded_by` name the generator and the grader, so a generic fallback is visible in every payload. `db/schema.sql` applies the course-ID pattern to `questions.topic` and `topic_mastery.topic`; an existing database needs `db/migrations/003_quiz_course_topics.sql`. |
 | 1.1 | `AskRequest.topic` widened from the three fixed topics to a validated course ID, so `/ask` works for a course a student uploaded to the library. Quiz, grading, mastery, `Question` and `GraderOutput` are unchanged. `db/schema.sql` now enforces the same pattern on `ask_log.topic`; an existing database needs `db/migrations/002_dynamic_ask_topics.sql`. |
 | 1.0 | Initial contracts. |
+
+## Course topics and the generic path (v1.2)
+
+A course ID is the folder name of a course indexed by the RAG service, so it is also the topic a
+question, an attempt and a mastery row are keyed by. The three taught topics keep their hand-written
+question bank and rubrics. Any other topic uses the generic path:
+
+- `POST /quiz/generate` builds questions from the retrieved course material. Each question carries
+  `origin: "course_retrieval"` and its `source_refs` name the document and page it came from. If the
+  course has no indexed material, the call fails with `UPSTREAM_ERROR` instead of inventing questions.
+- `POST /quiz/submit` scores those questions by keyword coverage against the retrieved passage and
+  returns `graded_by: "course_retrieval_overlap"`, with feedback that says so in words. It is weaker
+  than a rubric grader: it cannot judge reasoning, wording or a partially correct argument.
+- `GET /students/{id}/progress` and `/next-activity` report the course topic like any other topic.
+
+The generic path is a fallback, not a substitute for Noureen's generator and grader. It exists so a
+course added to the library is not a dead end, and every response marks it as what it is.
 
 ## Misconception tags
 | Topic | Tags |

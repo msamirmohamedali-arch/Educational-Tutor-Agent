@@ -1,17 +1,41 @@
-"""Animus CS shared contracts (v1.1). Single source of truth for API and Grader formats.
+"""Animus CS shared contracts (v1.2). Single source of truth for API and Grader formats.
 Change via pull request, announce in the group chat, and bump SCHEMA_VERSION.
 
-v1.1 widens AskRequest.topic from the three fixed topics to any course ID, so /ask can answer on a
-course a student uploaded. Quiz, grading, mastery and the rest of the contract are unchanged."""
+v1.1 widened AskRequest.topic from the three fixed topics to any course ID, so /ask can answer on a
+course a student uploaded.
+
+v1.2 finishes that move for the rest of the pipeline: Question, StudentQuestion, QuizGenerateRequest,
+TopicProgress and Activity accept a course ID as well as a taught topic, so a quiz, its grading and
+the mastery update work for a course added through the Course Library. Two provenance fields make
+the difference between a real generator or grader and the generic fallback visible in every payload:
+Question.origin and GraderOutput.graded_by. Both default to what the v1.1 pipeline produced, so older
+payloads and stored questions stay valid."""
 from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 PASS_THRESHOLD = 0.7  # is_correct is true when score >= 70% of max_score
 
+# A course ID is the folder name of an indexed course (rag_service/course_upload.py), so it is also
+# the topic a question, an attempt and a mastery row are keyed by.
+COURSE_TOPIC_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,79}$"
+CourseTopic = Annotated[str, Field(pattern=COURSE_TOPIC_PATTERN)]
+
 Topic = Literal["sorting", "graph_traversal", "gradient_descent"]
+TAUGHT_TOPICS: tuple[str, ...] = ("sorting", "graph_traversal", "gradient_descent")
 Difficulty = Literal["easy", "medium", "hard"]
 QuestionType = Literal["mcq", "short_answer", "explain", "trace_steps"]
+# Where a question came from: the local template bank, Noureen's service, or the generic
+# retrieval-grounded path used for a course that has no template bank.
+QuestionOrigin = Literal["template_bank", "external_service", "course_retrieval"]
+# Who scored an answer: the local rubric grader, Noureen's service, or the generic overlap grader
+# that scores against the retrieved course passage.
+GraderSource = Literal["local_rubric", "external_service", "course_retrieval_overlap"]
+
+
+def is_taught_topic(topic: str) -> bool:
+    """True for the three topics that have a template bank and hand-written rubrics."""
+    return topic in TAUGHT_TOPICS
 
 TAGS_BY_TOPIC = {
     "sorting": ["wrong_pass_count", "confuses_best_worst_case", "swaps_vs_comparisons", "confuses_merge_and_quick"],
@@ -48,7 +72,7 @@ class Rubric(BaseModel):
 
 class Question(BaseModel):
     question_id: str
-    topic: Topic
+    topic: CourseTopic  # a taught topic or a course ID from the Course Library
     subtopic: str
     difficulty: Difficulty
     type: QuestionType
@@ -58,6 +82,7 @@ class Question(BaseModel):
     rubric: Rubric
     misconception_hints: list[MisconceptionTag] = []
     source_refs: list[SourceRef] = []
+    origin: QuestionOrigin = "template_bank"
     schema_version: str = SCHEMA_VERSION
 
     @model_validator(mode="after")
@@ -72,12 +97,13 @@ class Question(BaseModel):
 class StudentQuestion(BaseModel):
     """What the UI receives: no reference answer, rubric or hints."""
     question_id: str
-    topic: Topic
+    topic: CourseTopic
     subtopic: str
     difficulty: Difficulty
     type: QuestionType
     prompt: str
     options: Optional[list[str]] = None
+    origin: QuestionOrigin = "template_bank"
 
 
 def to_student_view(q: Question) -> StudentQuestion:
@@ -101,6 +127,7 @@ class GraderOutput(BaseModel):
     criteria_results: list[CriterionResult]
     feedback: str
     misconception_tags: list[MisconceptionTag] = []
+    graded_by: GraderSource = "local_rubric"
     trace_id: str
     schema_version: str = SCHEMA_VERSION
 
@@ -141,7 +168,7 @@ class AskResponse(BaseModel):
 
 class QuizGenerateRequest(BaseModel):
     student_id: str
-    topic: Topic
+    topic: CourseTopic
     difficulty: Difficulty
     count: int = Field(default=3, ge=1, le=10)
 
@@ -160,7 +187,7 @@ class QuizSubmitRequest(BaseModel):
 # response of POST /quiz/submit is GraderOutput
 
 class TopicProgress(BaseModel):
-    topic: Topic
+    topic: CourseTopic
     mastery: float = Field(ge=0, le=1)  # computed by the Planner
     attempts: int = Field(ge=0)
 
@@ -179,7 +206,7 @@ class ProgressResponse(BaseModel):
 
 class Activity(BaseModel):
     type: Literal["explain", "practice", "review"]
-    topic: Topic
+    topic: CourseTopic
     difficulty: Difficulty
 
 

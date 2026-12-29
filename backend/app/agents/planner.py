@@ -3,6 +3,10 @@
 Mastery follows contracts/mastery.py exactly (0.3 exponential weighting, a new
 student-topic pair starts at 0.5). The next-activity policy is written down in
 docs/backend.md so the UI and the team can read what the numbers mean.
+
+A topic is either one of the three taught topics or a course ID from the Course
+Library, so progress and next-activity read whatever topics the student actually
+has mastery rows for instead of assuming the fixed three.
 """
 from __future__ import annotations
 
@@ -57,13 +61,19 @@ class Planner:
             "attempts": attempts,
         }
 
+    # -- topic ordering ------------------------------------------------------
+    @staticmethod
+    def _ordered_topics(rows: dict) -> list[str]:
+        """Taught topics first in their fixed order, then course topics alphabetically."""
+        taught = [topic for topic in TOPIC_ORDER if topic in rows]
+        return taught + sorted(topic for topic in rows if topic not in TOPIC_ORDER)
+
     # -- progress ------------------------------------------------------------
     def progress(self, student_id: str, trace_id: str) -> ProgressResponse:
         rows = self.store.mastery(student_id)
         topics = [
             TopicProgress(topic=topic, mastery=round(rows[topic].mastery, 4), attempts=rows[topic].attempts)
-            for topic in TOPIC_ORDER
-            if topic in rows
+            for topic in self._ordered_topics(rows)
         ]
         counts = self.store.misconception_counts(student_id, limit=5)
         return ProgressResponse(
@@ -77,10 +87,12 @@ class Planner:
     def next_activity(self, student_id: str, trace_id: str) -> NextActivityResponse:
         rows = self.store.mastery(student_id)
         # Work on the weakest topic the student has actually attempted; with no
-        # attempts at all, start with an explanation of the first topic.
-        attempted_topics = [topic for topic in TOPIC_ORDER if topic in rows]
-        topic = min(attempted_topics, key=lambda t: (rows[t].mastery, TOPIC_ORDER.index(t))) \
-            if attempted_topics else TOPIC_ORDER[0]
+        # attempts at all, start with an explanation of the first taught topic.
+        attempted_topics = self._ordered_topics(rows)
+        if attempted_topics:
+            topic = min(attempted_topics, key=lambda t: (rows[t].mastery, attempted_topics.index(t)))
+        else:
+            topic = TOPIC_ORDER[0]
         mastery = rows[topic].mastery if topic in rows else INITIAL
         attempted = topic in rows
 

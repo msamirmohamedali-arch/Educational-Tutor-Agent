@@ -8,11 +8,7 @@
           "type": "string"
         },
         "topic": {
-          "enum": [
-            "sorting",
-            "graph_traversal",
-            "gradient_descent"
-          ],
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$",
           "title": "Topic",
           "type": "string"
         },
@@ -57,6 +53,16 @@
           ],
           "default": null,
           "title": "Options"
+        },
+        "origin": {
+          "default": "template_bank",
+          "enum": [
+            "template_bank",
+            "external_service",
+            "course_retrieval"
+          ],
+          "title": "Origin",
+          "type": "string"
         }
       },
       "required": [

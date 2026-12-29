@@ -1,4 +1,4 @@
-# Animus CS: Database (v1.0)
+# Animus CS: Database (v1.2)
 
 Schema file: `db/schema.sql` (PostgreSQL, plain SQL, safe to re-run). Apply with `psql "$DATABASE_URL" -f db/schema.sql`.
 
@@ -30,7 +30,20 @@ After each graded attempt, per student and topic:
 - Recent attempts count more than old ones (exponentially weighted average).
 - `alpha` (0.3) is a single constant. Tune it after testing with real attempts.
 
+## Migrations
+Existing databases pick up contract changes with the files in `db/migrations/`, applied in order. A
+database created from `db/schema.sql` and a migrated one must end up identical; that is checked by
+comparing the column, constraint and index catalogs.
+
+| Migration | Contract | What it does |
+|---|---|---|
+| `002_dynamic_ask_topics.sql` | v1.1 | `ask_log.topic` accepts any course ID |
+| `003_quiz_course_topics.sql` | v1.2 | `questions.topic` and `topic_mastery.topic` accept any course ID, so quizzes, grading and mastery work for a course added through the Course Library |
+
 ## Rules
-- Topic, difficulty, type and tag lists in the SQL must match `contracts/models.py`. `tests/test_schema.py` checks this.
+- Difficulty, type and tag lists in the SQL must match `contracts/models.py`. `tests/test_schema.py` checks this.
+- The three topic columns (`questions.topic`, `topic_mastery.topic`, `ask_log.topic`) all use the course-ID pattern
+  `^[a-z0-9][a-z0-9_-]{0,79}$`. The three taught topics are valid values because they match it; the list of taught
+  topics lives in `contracts/models.py` (`TAUGHT_TOPICS`), not in the database.
 - `attempts.score` is between 0 and `max_score`; tags outside the fixed list are rejected by the database.
 - Database tests run when `DATABASE_URL` is set (use a PostgreSQL service in CI); otherwise they are skipped.

@@ -88,8 +88,11 @@ See docs/multimodal-setup.md for integration instructions.
 - Select newly added courses in the AI Tutor.
 - Detect duplicate uploads and validate lecture files.
 
-Dynamic course chat is supported. Extending quizzes, grading
-and mastery tracking to new courses requires further integration.
+Dynamic course chat is supported, and since contracts v1.2 so are quizzes, grading
+and mastery: for a course with no template bank the backend builds questions from the
+retrieved course material and grades them by keyword coverage. Both are labelled in the
+response (`origin: course_retrieval`, `graded_by: course_retrieval_overlap`) because that
+fallback is weaker than Noureen's generator and grader. See `docs/backend.md`.
 
 
 ## Project Status

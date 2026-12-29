@@ -5,11 +5,7 @@
       "type": "string"
     },
     "topic": {
-      "enum": [
-        "sorting",
-        "graph_traversal",
-        "gradient_descent"
-      ],
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$",
       "title": "Topic",
       "type": "string"
     },
