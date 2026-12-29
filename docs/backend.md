@@ -234,3 +234,7 @@ misconception tag on that topic when there is one.
 3. The Postgres store uses one connection behind a lock. Fine for a demo and for
    Compose; a connection pool belongs to the MLOps work.
 4. No auth. The contract says `student_id` is a plain string with no login.
+5. The SQLite checkpointer and the single Postgres connection are safe for the
+   demo and for Compose, but neither is tuned for many concurrent students.
+   Under load, `CHECKPOINT_BACKEND=memory` plus a pooled Postgres store, or a
+   Postgres checkpointer, is the next step. That is MLOps work, not API work.
