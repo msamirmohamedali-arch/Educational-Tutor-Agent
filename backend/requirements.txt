@@ -1,0 +1,12 @@
+# Backend dependencies for the Animus CS tutor API.
+# The shared contracts (contracts/models.py) are the single source of truth for
+# request and response shapes, so the backend imports that package directly.
+-r ../contracts/requirements.txt
+
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+langgraph>=0.6,<2
+langgraph-checkpoint-sqlite>=2,<4
+httpx>=0.27,<1
+psycopg[binary]>=3.2,<4
+pytest>=8

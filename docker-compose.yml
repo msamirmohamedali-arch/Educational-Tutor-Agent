@@ -1,0 +1,51 @@
+# Animus CS tutor: API + Postgres profile database.
+#   docker compose up --build
+# The API applies db/schema.sql at startup, so the database needs no manual step.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tutor
+      POSTGRES_PASSWORD: tutor
+      POSTGRES_DB: tutor
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutor -d tutor"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tutor:tutor@db:5432/tutor
+      APPLY_SCHEMA: "true"
+      CHECKPOINT_BACKEND: sqlite
+      CHECKPOINT_PATH: /data/checkpoints.sqlite
+      LLM_PROVIDER: template
+      # Point these at the teammate services when they exist.
+      RAG_BASE_URL: ""
+      QUESTION_GENERATOR_BASE_URL: ""
+      GRADER_BASE_URL: ""
+    ports:
+      - "8000:8000"
+    volumes:
+      - apidata:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/_ready', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pgdata:
+  apidata:

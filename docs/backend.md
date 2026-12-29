@@ -1,0 +1,240 @@
+# Backend and LangGraph orchestration (v1.0)
+
+Owner: Mohamed Samir (backend, API, LangGraph orchestration, project lead).
+Everything here follows `contracts/models.py` and `docs/api-contracts.md`. No new
+request or response shape was invented: the FastAPI layer returns the contract
+models themselves.
+
+## What runs today
+
+| Piece | State | Notes |
+|---|---|---|
+| `POST /api/v1/ask` | real | Retrieval + answer composition, logged to `ask_log` |
+| `POST /api/v1/quiz/generate` | real | Contract-valid questions, stored in `questions` |
+| `POST /api/v1/quiz/submit` | real | Rubric grading, `attempts` + `attempt_misconceptions`, mastery update |
+| `GET /api/v1/students/{id}/progress` | real | Reads `topic_mastery` and misconception counts |
+| `GET /api/v1/students/{id}/next-activity` | real | Planner policy below |
+| `GET /api/v1/health` | real | `{"status": "ok"}` |
+| LangGraph supervisor + 4 agent nodes | real | Routing, validation edge, retry loop, SQLite checkpointer |
+| Postgres store | real | Written against `db/schema.sql`, tested against PostgreSQL 16 |
+| Retrieval (RAG) | **stand-in** | Keyword search over `backend/app/rag/fixtures.py`, labelled `demo_fixture/...` |
+| Explainer wording | **stand-in** | Quoting the retrieved passages; a model can be switched on with `LLM_PROVIDER` |
+| Question Generator | **stand-in** | 12 local templates per topic; Noureen's service replaces it |
+| Grader | **stand-in** | Deterministic rubric/keyword grader; Noureen's service replaces it |
+| Auth / login | not in scope | `student_id` is a plain string, as the contract says |
+
+The three stand-ins sit behind adapter interfaces, so swapping one is an
+environment variable, not a code change.
+
+## Run it
+
+```bash
+# no database, no model, no network
+pip install -r backend/requirements.txt
+bash backend/run_local.sh                     # http://127.0.0.1:8000/docs
+
+# with Postgres (schema applied at startup, safe to re-run)
+export DATABASE_URL=postgresql://tutor:tutor@localhost:5432/tutor
+bash backend/run_local.sh
+
+# everything, including the database
+docker compose up --build
+```
+
+Tests:
+
+```bash
+python -m pytest tests backend/tests                     # contracts + backend
+TEST_DATABASE_URL=postgresql://tutor:tutor@localhost:5432/tutor \
+  python -m pytest backend/tests/test_postgres_store.py  # Postgres store
+```
+
+## Endpoints
+
+Base path `/api/v1`, JSON only, `snake_case`. Every response carries an
+`X-Trace-Id` header; the contract models that have a `trace_id` field carry the
+same value. An incoming `X-Trace-Id` header is reused, which lets the UI and the
+monitoring work follow one request across services.
+
+| Method | Path | Request | Response |
+|---|---|---|---|
+| POST | `/ask` | `AskRequest` | `AskResponse` |
+| POST | `/quiz/generate` | `QuizGenerateRequest` | `QuizGenerateResponse` |
+| POST | `/quiz/submit` | `QuizSubmitRequest` | `GraderOutput` |
+| GET | `/students/{student_id}/progress` | - | `ProgressResponse` |
+| GET | `/students/{student_id}/next-activity` | - | `NextActivityResponse` |
+| GET | `/health` | - | `HealthResponse` |
+
+Errors always use one shape:
+
+```json
+{"error": {"code": "QUESTION_NOT_FOUND", "message": "question q_x does not exist"}}
+```
+
+| Code | HTTP | When |
+|---|---|---|
+| `INVALID_INPUT` | 422 | body does not match the contract |
+| `QUESTION_NOT_FOUND` | 404 | `/quiz/submit` with an unknown `question_id` |
+| `UPSTREAM_ERROR` | 502 | the RAG, generator or grader service failed, or broke the contract |
+| `INTERNAL_ERROR` | 500 | anything unexpected |
+
+`GET /_ready` is an internal readiness probe for Compose (database reachable,
+which components are live). It is not part of the contract and is hidden from
+the docs page.
+
+## The graph
+
+```mermaid
+flowchart LR
+    START --> S[supervisor]
+    S -->|ask| E[explainer]
+    S -->|quiz_generate| Q[question_generator]
+    S -->|quiz_submit| G[grader]
+    S -->|progress / next_activity| P[planner]
+    G -->|valid| P
+    G -->|breaks the contract| R[grader_repair]
+    R -->|valid| P
+    R -->|still invalid| F[finalize]
+    E --> F
+    Q --> F
+    P --> F
+    F --> END
+```
+
+- One graph serves every endpoint. `intent` selects the branch, so the routing,
+  checkpointing and error handling are shared instead of duplicated per route.
+- The supervisor is deterministic: it routes and writes nothing.
+- `grader_repair` is the single retry `docs/api-contracts.md` asks for
+  ("the orchestrator validates Grader output and retries on failure"). After two
+  invalid outputs the run ends with `UPSTREAM_ERROR` and nothing is written to
+  the database.
+- The checkpointer (`SqliteSaver` by default) keys a thread on
+  `student:<student_id>`, so `/ask` is multi-turn: the Explainer sees the earlier
+  turns of the same student. Set `CHECKPOINT_BACKEND=memory` for tests.
+
+## Adapter contracts
+
+These are the seams the other work packages plug into. Each one is a URL in the
+environment; when it is empty the local stand-in runs.
+
+### Hana: retrieval (RAG)
+
+`RAG_BASE_URL` -> `POST {RAG_BASE_URL}/retrieve`
+
+```json
+{"query": "how does bubble sort work?", "topic": "sorting", "k": 4}
+```
+
+```json
+{"chunks": [{"doc": "lecture3.pdf", "page": 7, "text": "...", "score": 0.82}]}
+```
+
+`topic` may be `null` when the student did not name one. `results` with
+`source`/`content` keys are also accepted. Those chunks become the `sources` of
+`AskResponse` and are stored in `ask_log.sources`, so `doc` and `page` must be
+the real course document and page the UI can show.
+
+### Noureen: question generator
+
+`QUESTION_GENERATOR_BASE_URL` -> `POST {QUESTION_GENERATOR_BASE_URL}/generate`
+
+```json
+{"student_id": "s_001", "topic": "sorting", "difficulty": "medium", "count": 3}
+```
+
+```json
+{"questions": [{"question_id": "q_...", "topic": "sorting", "subtopic": "bubble_sort",
+                "difficulty": "medium", "type": "short_answer", "prompt": "...",
+                "options": null, "reference_answer": "...",
+                "rubric": {"max_score": 10, "criteria": [{"id": "c1", "description": "...", "points": 6}]},
+                "misconception_hints": ["wrong_pass_count"], "source_refs": [{"doc": "lecture3.pdf", "page": 7}]}]}
+```
+
+Every question is validated against `contracts.models.Question` before it is
+stored. One invalid question fails the whole call with `UPSTREAM_ERROR`: better
+a visible failure than a bad question in the database.
+
+### Noureen: grader
+
+`GRADER_BASE_URL` -> `POST {GRADER_BASE_URL}/grade`
+
+```json
+{"student_id": "s_001", "trace_id": "t_ab12cd34ef56", "answer": "the student's answer",
+ "question": {"...": "the full stored Question document"}}
+```
+
+The response must be a valid `GraderOutput`. The orchestrator validates it and
+retries once; a second invalid response returns `UPSTREAM_ERROR`.
+
+### Mohamed Atef: profile database
+
+`DATABASE_URL` is the only input. The backend applies `db/schema.sql` at startup
+(idempotent) and writes exactly what `docs/database.md` says:
+
+| API call | Writes |
+|---|---|
+| `/ask` | `ask_log` |
+| `/quiz/generate` | `questions` |
+| `/quiz/submit` | `attempts`, `attempt_misconceptions`, `topic_mastery` |
+| `/progress` | reads `topic_mastery`, `attempt_misconceptions` |
+| `/next-activity` | reads `topic_mastery`, `attempts` |
+
+## Mastery and the next-activity policy
+
+Mastery is `contracts/mastery.py`, unchanged: `new = old + 0.3 * (score/max - old)`,
+starting at 0.5, so one attempt cannot jump to 0 or 1.
+
+`/progress` lists only topics that have at least one attempt, because that is
+what `topic_mastery` holds; a topic the student never touched has no row, and
+showing it as 0.5 would claim knowledge nobody measured.
+
+`/next-activity` picks the topic with the lowest mastery among attempted topics
+(the first topic, `sorting`, when there are no attempts yet) and then:
+
+| Mastery | Activity |
+|---|---|
+| no attempts | `explain`, easy |
+| < 0.5 | `practice`, easy |
+| 0.5 - 0.75 | `practice`, medium |
+| 0.75 - 0.9 | `practice`, hard |
+| >= 0.9 | `review`, hard |
+
+The reason string always carries the mastery value, and the most frequent
+misconception tag on that topic when there is one.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | empty | Postgres DSN; empty means the in-memory store |
+| `STORE_BACKEND` | `auto` | `auto`, `memory` or `postgres` |
+| `APPLY_SCHEMA` | `true` | run `db/schema.sql` at startup |
+| `CHECKPOINT_BACKEND` | `sqlite` | `sqlite` or `memory` |
+| `CHECKPOINT_PATH` | `data/checkpoints.sqlite` | graph checkpoint file |
+| `LLM_PROVIDER` | `template` | `template`, `ollama` or `openai` |
+| `LLM_BASE_URL` | `http://localhost:11434` | model server |
+| `LLM_MODEL` | `qwen2.5:3b` | model name |
+| `LLM_API_KEY` | empty | for OpenAI-compatible servers |
+| `RAG_BASE_URL` | empty | Hana's retrieval service |
+| `QUESTION_GENERATOR_BASE_URL` | empty | Noureen's generator |
+| `GRADER_BASE_URL` | empty | Noureen's grader |
+| `GRADER_ATTEMPTS` | `2` | total grading attempts before giving up |
+| `RETRIEVAL_K` | `4` | passages per `/ask` |
+| `HISTORY_TURNS` | `6` | earlier turns the Explainer sees |
+
+## What is not done yet
+
+1. The three adapters are written to the shapes above but no teammate service
+   existed to call, so those paths have unit tests and no live call. The first
+   integration is a `docker compose` service plus one environment variable.
+2. The local grader is keyword overlap against the reference answer. It rewards
+   the rubric's own terms and the expected numbers and arrays, and it will
+   under-score a correct paraphrase. That is Noureen's whole work package; this
+   one exists so the pipeline is demonstrable.
+3. The Postgres store uses one connection behind a lock. Fine for a demo and for
+   Compose; a connection pool belongs to the MLOps work.
+4. No auth. The contract says `student_id` is a plain string with no login.
+5. The SQLite checkpointer and the single Postgres connection are safe for the
+   demo and for Compose, but neither is tuned for many concurrent students.
+   Under load, `CHECKPOINT_BACKEND=memory` plus a pooled Postgres store, or a
+   Postgres checkpointer, is the next step. That is MLOps work, not API work.
