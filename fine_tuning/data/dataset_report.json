@@ -1,0 +1,55 @@
+{
+  "original_reviewed": {
+    "train": 48,
+    "validation": 12
+  },
+  "original_answers_revised": {
+    "train": 42,
+    "validation": 9
+  },
+  "additional_examples": {
+    "train": 18,
+    "validation": 6
+  },
+  "final_counts": {
+    "train": 66,
+    "validation": 18,
+    "test": 20
+  },
+  "topic_counts": {
+    "train": {
+      "Binary search": 6,
+      "Sorting algorithms": 5,
+      "Graph traversal": 5,
+      "Python functions": 6,
+      "Linear regression": 5,
+      "Classification": 6,
+      "Database indexing": 5,
+      "SQL joins": 6,
+      "Computer networks": 6,
+      "Gradient descent": 6,
+      "Neural networks": 5,
+      "Operating systems": 5
+    },
+    "validation": {
+      "Recursion": 6,
+      "Hash tables": 6,
+      "Overfitting": 6
+    },
+    "test": {
+      "Parallel computing": 4,
+      "Computer vision": 4,
+      "Discrete probability": 4,
+      "Software testing": 4,
+      "Digital logic": 4
+    }
+  },
+  "checks": {
+    "schema": "PASS",
+    "exact_question_duplicates": "none detected",
+    "topic_overlap": "none by assigned topic",
+    "test_in_training": "no"
+  },
+  "review_type": "assistant content review; not independently human verified",
+  "evaluation_status": "not run"
+}

@@ -19,3 +19,7 @@ rag_service/outputs/
 rag_service/visual_notes.jsonl
 *.pyc
 *.sqlite
+
+# Fine-tuning local data and model artifacts
+fine_tuning/data/
+fine_tuning/outputs/
