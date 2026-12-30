@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "label": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+    },
+    "explanation": {
+      "maxLength": 400,
+      "minLength": 1,
+      "title": "Explanation",
+      "type": "string"
+    },
+    "source_ids": {
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Source Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "label",
+    "explanation",
+    "source_ids"
+  ],
+  "title": "VisualStep",
+  "type": "object"
+}

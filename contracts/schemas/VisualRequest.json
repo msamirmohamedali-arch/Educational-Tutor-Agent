@@ -1,0 +1,21 @@
+{
+  "properties": {
+    "topic": {
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$",
+      "title": "Topic",
+      "type": "string"
+    },
+    "query": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+    }
+  },
+  "required": [
+    "topic",
+    "query"
+  ],
+  "title": "VisualRequest",
+  "type": "object"
+}
