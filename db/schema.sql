@@ -1,4 +1,5 @@
--- Animus CS database schema v1.2 (PostgreSQL). Apply with:
+-- Animus CS database schema (PostgreSQL). Schema version 1.2; shared contract version 1.4.
+-- Apply with:
 --   psql "$DATABASE_URL" -f db/schema.sql
 -- Safe to re-run: every statement uses IF NOT EXISTS. Changes go through pull requests.
 -- Tag, difficulty and type lists must match contracts/models.py (tests/test_schema.py checks this).
@@ -8,6 +9,9 @@
 -- stay valid values. A database created from this file and one migrated with
 -- db/migrations/002_dynamic_ask_topics.sql and db/migrations/003_quiz_course_topics.sql end up
 -- identical.
+-- v1.3 and v1.4 added the visualization request and response models to contracts/models.py. They are
+-- not stored in the database, so the DDL has not changed since v1.2 and migration 003 is the newest
+-- one: a v1.2 database is current for contract v1.4.
 
 BEGIN;
 

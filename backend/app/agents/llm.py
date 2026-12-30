@@ -3,8 +3,9 @@
 Default provider is `template`: no model, no network, and the Explainer composes
 its answer by quoting the retrieved passages. `ollama` and `openai` are thin
 HTTP clients so a real model can be switched on with one environment variable.
-The Question Generator and the Grader never call a model: their logic is the
-teammates' work package and is replaced through the adapter URLs.
+The backend's local question generator and grader do not call a model: they are
+stand-ins, and QUESTION_GENERATOR_BASE_URL / GRADER_BASE_URL replace them with the
+LLM-backed service in quiz_service/.
 """
 from __future__ import annotations
 

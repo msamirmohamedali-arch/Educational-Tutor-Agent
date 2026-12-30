@@ -1,4 +1,4 @@
-# Animus CS: Database (v1.2)
+# Animus CS: Database (schema v1.2, shared contract v1.4)
 
 Schema file: `db/schema.sql` (PostgreSQL, plain SQL, safe to re-run). Apply with `psql "$DATABASE_URL" -f db/schema.sql`.
 
@@ -39,6 +39,10 @@ comparing the column, constraint and index catalogs.
 |---|---|---|
 | `002_dynamic_ask_topics.sql` | v1.1 | `ask_log.topic` accepts any course ID |
 | `003_quiz_course_topics.sql` | v1.2 | `questions.topic` and `topic_mastery.topic` accept any course ID, so quizzes, grading and mastery work for a course added through the Course Library |
+
+The database schema has not changed since contract v1.2. Contract v1.3 and v1.4 added the
+visualization request and response models, which are not stored in the database, so there is no
+migration after `003` and a database at schema v1.2 is current for contract v1.4.
 
 ## Rules
 - Difficulty, type and tag lists in the SQL must match `contracts/models.py`. `tests/test_schema.py` checks this.

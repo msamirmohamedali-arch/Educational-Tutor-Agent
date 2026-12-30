@@ -132,6 +132,10 @@ public deployment.
 - Local development database credentials.
 - No production authentication or authorization.
 - Snapshot monitoring rather than continuous alerting.
+- The health checks do not prove the LLM is reachable: with Ollama stopped the quiz container still
+  reports healthy and quiz requests fail with HTTP 502.
+- `host.docker.internal` is a Docker Desktop address. On Linux Docker it needs an `extra_hosts`
+  mapping, which this file does not define.
 - No MLflow or dedicated monitoring dashboard.
 - LLM latency depends on available CPU and GPU resources.
 - Generated educational content requires verification.

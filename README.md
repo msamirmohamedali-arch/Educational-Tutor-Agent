@@ -10,6 +10,10 @@ Animus CS is an AI study companion for computer science students. Trained on tut
 | `docs/api-contracts.md` | team | The contract explained: endpoints, rules, misconception tags. |
 | `docs/backend.md` | Mohamed Samir | The FastAPI + LangGraph backend, its adapter contracts and configuration. |
 | `backend/` | Mohamed Samir | API, LangGraph orchestration, agents, stores, tests. |
+| `rag_service/` | Hana Nasser | Course ingestion, TF-IDF/dense/hybrid retrieval, vision, evaluation. |
+| `quiz_service/` | Hana Nasser | LLM question generator and rubric grader, wired through `QUESTION_GENERATOR_BASE_URL` and `GRADER_BASE_URL`. |
+| `frontend/` | Reem Gamal | Student UI, course library, visual learning. |
+| `fine_tuning/`, `deploy/`, `docker-compose.full.yml` | Hana Nasser | QLoRA experiments, full stack, monitoring and experiment-tracking scripts. |
 
 ## Backend quick start
 
@@ -24,6 +28,13 @@ bash backend/scripts/smoke_test.sh # full student journey against a live server
 No database, model server or network is needed for the local run: the backend
 falls back to an in-memory store, a demo fixture corpus and a deterministic
 grader, and every fallback is labelled in `docs/backend.md`.
+
+Two features do need a model: the LLM question generator and grader service
+(`quiz_service/`) and the dynamic flowchart endpoint (`POST /api/v1/visualize`).
+Without one, quizzes fall back to the local bank and `/visualize` returns
+"Visual generation requires an LLM". The five-service stack with a real model is
+`docker-compose.full.yml`; it needs Docker Desktop, Ollama with `gemma3:4b` on the
+host, and `ANIMUS_DATA_DIR` set. See `docs/full-deployment.md`.
 
 ## Multimodal RAG - Hana Nasser
 
@@ -75,9 +86,9 @@ See docs/multimodal-setup.md for integration instructions.
 
 - Larger independent multi-course evaluation.
 - Improved evidence and visual-description validation.
-- Full question generator and grader integration for uploaded courses.
+- Independent evaluation of the question generator and grader.
 - Additional dynamic visualization types.
-- Persistent storage, deployment and monitoring.
+- Continuous monitoring and alerting; the current monitoring is a local snapshot.
 
 
 ## Dynamic Course Library
@@ -93,7 +104,7 @@ Dynamic course chat is supported, and since contracts v1.2 so are quizzes, gradi
 and mastery: for a course with no template bank the backend builds questions from the
 retrieved course material and grades them by keyword coverage. Both are labelled in the
 response (`origin: course_retrieval`, `graded_by: course_retrieval_overlap`) because that
-fallback is weaker than Noureen's generator and grader. See `docs/backend.md`.
+fallback is weaker than the LLM generator and grader in `quiz_service/`. See `docs/backend.md`.
 
 
 ## Project Status
