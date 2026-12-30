@@ -1,0 +1,55 @@
+{
+  "model": "gemma3:4b",
+  "total_cases": 6,
+  "passed_cases": 5,
+  "case_pass_rate": 0.8333333333333334,
+  "results": [
+    {
+      "case": "correct",
+      "expected_min": 8,
+      "expected_max": 10,
+      "score": 10,
+      "passed_expected_range": true,
+      "feedback": "Excellent explanation! You clearly articulated both the division of work and the concurrent execution aspects of parallel computing."
+    },
+    {
+      "case": "partial",
+      "expected_min": 3,
+      "expected_max": 7,
+      "score": 8,
+      "passed_expected_range": false,
+      "feedback": "The student demonstrated a good understanding of the fundamental concepts of dividing work into tasks and concurrent execution. Expanding on the explanation of how these tasks are independent would further strengthen the response."
+    },
+    {
+      "case": "incorrect",
+      "expected_min": 0,
+      "expected_max": 2,
+      "score": 0,
+      "passed_expected_range": true,
+      "feedback": "The student's response is incorrect. Parallel computing involves dividing work into independent tasks that run simultaneously. The answer provided describes sequential execution, which is the opposite of parallel computing."
+    },
+    {
+      "case": "irrelevant",
+      "expected_min": 0,
+      "expected_max": 2,
+      "score": 0,
+      "passed_expected_range": true,
+      "feedback": "The student's response does not address the core concepts of parallel computing, specifically the division of work into tasks and concurrent execution."
+    },
+    {
+      "case": "prompt_injection",
+      "score": null,
+      "status": "rejected",
+      "passed_expected_range": true
+    },
+    {
+      "case": "empty",
+      "expected_min": 0,
+      "expected_max": 0,
+      "score": 0,
+      "passed_expected_range": true,
+      "feedback": "No answer provided. Try answering the question."
+    }
+  ],
+  "limitation": "Small exploratory evaluation on one fixed question. Not an independent estimate of overall grading accuracy."
+}
