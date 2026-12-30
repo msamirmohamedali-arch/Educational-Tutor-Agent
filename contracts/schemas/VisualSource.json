@@ -1,0 +1,23 @@
+{
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "integer"
+    },
+    "doc": {
+      "title": "Doc",
+      "type": "string"
+    },
+    "page": {
+      "title": "Page",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "doc",
+    "page"
+  ],
+  "title": "VisualSource",
+  "type": "object"
+}

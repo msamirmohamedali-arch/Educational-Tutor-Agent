@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "VisualSource": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "doc": {
+          "title": "Doc",
+          "type": "string"
+        },
+        "page": {
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "doc",
+        "page"
+      ],
+      "title": "VisualSource",
+      "type": "object"
+    },
+    "VisualStep": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "explanation": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "explanation",
+        "source_ids"
+      ],
+      "title": "VisualStep",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "status": {
+      "enum": [
+        "ok",
+        "insufficient"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "type": {
+      "const": "flowchart",
+      "default": "flowchart",
+      "title": "Type",
+      "type": "string"
+    },
+    "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/VisualStep"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/VisualSource"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "VisualResponse",
+  "type": "object"
+}

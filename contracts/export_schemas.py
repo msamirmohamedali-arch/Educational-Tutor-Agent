@@ -7,7 +7,9 @@ out = pathlib.Path(__file__).parent / "schemas"
 out.mkdir(exist_ok=True)
 for name in ["Question", "StudentQuestion", "GraderOutput", "AskRequest", "AskResponse", "QuizGenerateRequest",
              "QuizGenerateResponse", "QuizSubmitRequest", "ProgressResponse", "NextActivityResponse",
-             "HealthResponse", "ErrorResponse"]:
+             "HealthResponse", "ErrorResponse",
+             "VisualRequest", "VisualStep",
+             "VisualSource", "VisualResponse"]:
     (out / f"{name}.json").write_text(json.dumps(getattr(m, name).model_json_schema(), indent=2) + "\n")
 (out / "misconception_tags.json").write_text(json.dumps(m.TAGS_BY_TOPIC, indent=2) + "\n")
 print("schemas written to", out)
