@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import "./index.css";
 import VisualLearning from "./VisualLearning.jsx";
+import DynamicVisual from "./DynamicVisual.jsx";
 import ResponseVisual from "./ResponseVisual.jsx";
 import CourseLibrary, {getCourses} from "./CourseLibrary.jsx";
 
@@ -63,6 +64,7 @@ function App() {
   const [quizError,setQuizError]=useState("");
   const [submitting,setSubmitting]=useState(false);
   const [visualTopic,setVisualTopic]=useState("gradient_descent");
+  const [visualQuery,setVisualQuery]=useState("");
 
   const loadProgress=async()=>{
     try {
@@ -95,7 +97,7 @@ function App() {
       setMessages(prev => [...prev, {
         role: "assistant",
         text: data.answer,
-        sources: data.sources, topic:chatTopic, visualization:data.visualization, showVisual: /visual|graph|plot|draw|3d|diagram|رسم|شكل/i.test(current) || Boolean(data.visualization)
+        sources: data.sources, topic:chatTopic, query:current, visualization:data.visualization, showVisual: /visual|graph|plot|draw|3d|diagram|رسم|شكل/i.test(current) || Boolean(data.visualization)
       }]);setApiOnline(true);
     } catch (e) {
       setMessages(prev=>[...prev,{role:"error",text:e.message}]);
@@ -291,7 +293,7 @@ function App() {
                 <div className="chat-messages">
                   {messages.map((m,i)=>m.role==="error"?<div className="api-error" role="alert" key={i}>{m.text}</div>:<div className={`message-row ${m.role} ${m.showVisual?"has-visual":""}`} key={i}><div className="message-avatar">{m.role==="assistant"?<Brain size={17}/>:"S"}</div><div className="message-bubble"><small>{m.role==="assistant"?"ANIMUS":"YOU"}</small><p>{m.text}</p>{m.sources?.length>0&&<small>Sources: {m.sources.map(s=>`${s.doc}, p.${s.page}`).join(" · ")}</small>}
                     {m.role==="assistant"&&m.visualization&&<ResponseVisual spec={m.visualization}/>}
-                    {m.role==="assistant"&&visualTopics.includes(m.topic)&&<div style={{marginTop:10}}><button className="secondary-button" onClick={()=>{setVisualTopic(m.topic);go("visuals")}}>Explore topic visually</button>{m.showVisual&&<VisualLearning key={m.topic} initialTopic={m.topic} compact/>}</div>}
+                    {m.role==="assistant"&&m.topic&&<div style={{marginTop:10}}><button className="secondary-button" onClick={()=>{setVisualTopic(m.topic);setVisualQuery(m.query||"");go("visuals")}}>Explore topic visually</button>{m.showVisual&&visualTopics.includes(m.topic)&&<VisualLearning key={m.topic} initialTopic={m.topic} compact/>}</div>}
                   </div></div>)}
                   {loading && <div className="typing">Animus is thinking...</div>}
                 </div>
@@ -335,7 +337,16 @@ function App() {
           {page === "visuals" && (
             <section>
               <div className="section-heading"><div className="eyebrow"><Layers size={14}/> LEARN BY SEEING</div><h1>Visual <span>Learning</span></h1><p>Explore the algorithms with step-by-step interactive visualizations.</p></div>
-              <VisualLearning key={visualTopic} initialTopic={visualTopic}/>
+              <DynamicVisual
+                key={JSON.stringify([visualTopic,visualQuery])}
+                courses={chatTopics}
+                initialTopic={visualTopic}
+                initialQuery={visualQuery}
+                api={API}
+              />
+              {visualTopics.includes(visualTopic)&&
+                <VisualLearning key={visualTopic} initialTopic={visualTopic}/>
+              }
             </section>
           )}
         </div>
