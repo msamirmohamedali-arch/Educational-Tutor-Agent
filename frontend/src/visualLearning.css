@@ -21,3 +21,37 @@
 .api-error{padding:12px 15px;color:#fdb5bd;background:#3a202c;border:1px solid #764252;border-radius:9px;font-size:13px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .text-answer{width:100%;min-height:95px;resize:vertical;margin:10px 0;color:#fff;background:#202132;border:1px solid #3d3c54;border-radius:8px;font:inherit;padding:12px}
 @media(max-width:600px){.visual-lab{padding:12px}.visual-controls{gap:10px}.visual-toolbar{gap:6px}.bar-race{height:210px;gap:6px}}
+
+.dynamic-flow {
+  max-width: 620px;
+  margin: 24px auto;
+}
+
+.dynamic-node {
+  width: 100%;
+  padding: 16px 20px;
+  border: 1px solid #7773a6;
+  border-radius: 12px;
+  background: #25233a;
+  color: #e8e4ff;
+  cursor: pointer;
+  text-align: center;
+  font: inherit;
+}
+
+.dynamic-node:hover {
+  border-color: #b197fc;
+}
+
+.dynamic-node.active {
+  background: #49368f;
+  border-color: #b197fc;
+  box-shadow: 0 0 15px #8060ff30;
+}
+
+.dynamic-arrow {
+  text-align: center;
+  font-size: 24px;
+  color: #a78bfa;
+  padding: 4px;
+}

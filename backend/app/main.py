@@ -162,7 +162,31 @@ def next_activity(student_id: str, request: Request) -> NextActivityResponse:
     return NextActivityResponse.model_validate(response)
 
 
+
+from .agents.visual_generator import (
+    VisualRequest,
+    VisualResponse,
+    generate_visual
+)
+
+
+@router.post(
+    "/visualize",
+    response_model=VisualResponse,
+    tags=["visual"]
+)
+def visualize(payload: VisualRequest, request: Request):
+    runtime = request.app.state.runtime
+
+    return generate_visual(
+        payload,
+        runtime.retriever,
+        runtime.llm
+    )
+
+
 app.include_router(router)
+
 
 
 @app.get("/_ready", include_in_schema=False)
