@@ -1,0 +1,112 @@
+name: animus-full
+
+services:
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tutor
+      POSTGRES_PASSWORD: tutor
+      POSTGRES_DB: tutor
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutor -d tutor"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  rag:
+    build:
+      context: .
+      dockerfile: Dockerfile.rag
+    environment:
+      RAG_METHOD: tfidf
+      RAG_MATERIALS_DIR: /data/materials
+      RAG_VISUAL_NOTES: /data/visual_notes.jsonl
+      ANIMUS_UPLOAD_PROXY: frontend
+    volumes:
+      - type: bind
+        source: ${ANIMUS_DATA_DIR:?Set ANIMUS_DATA_DIR}
+        target: /data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/courses')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  quiz:
+    build:
+      context: .
+      dockerfile: Dockerfile.quiz
+    environment:
+      RAG_BASE_URL: http://rag:8001
+      LLM_PROVIDER: ollama
+      LLM_BASE_URL: http://host.docker.internal:11434
+      LLM_MODEL: gemma3:4b
+      LLM_TIMEOUT: "180"
+      ADAPTER_TIMEOUT: "240"
+    depends_on:
+      rag:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tutor:tutor@db:5432/tutor
+      STORE_BACKEND: postgres
+      APPLY_SCHEMA: "true"
+      CHECKPOINT_BACKEND: sqlite
+      CHECKPOINT_PATH: /data/checkpoints.sqlite
+      RAG_BASE_URL: http://rag:8001
+      LLM_PROVIDER: ollama
+      LLM_BASE_URL: http://host.docker.internal:11434
+      LLM_MODEL: gemma3:4b
+      LLM_TIMEOUT: "180"
+      QUESTION_GENERATOR_BASE_URL: http://quiz:8002
+      GRADER_BASE_URL: http://quiz:8002
+      QUESTION_GENERATOR_ALL_TOPICS: "true"
+      ADAPTER_TIMEOUT: "240"
+    volumes:
+      - apidata:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      rag:
+        condition: service_healthy
+      quiz:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/_ready')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "127.0.0.1:5180:80"
+    depends_on:
+      api:
+        condition: service_healthy
+      rag:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  apidata:

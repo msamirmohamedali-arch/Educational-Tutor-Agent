@@ -1,0 +1,17 @@
+.git
+.env
+**/.env
+**/.venv*
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+**/*.sqlite
+rag_service/materials
+rag_service/outputs
+rag_service/visual_notes.jsonl
+fine_tuning
+backend/data
+backend/artifacts
+quiz_service/results

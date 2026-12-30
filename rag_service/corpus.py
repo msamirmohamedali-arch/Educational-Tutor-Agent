@@ -1,9 +1,9 @@
 """Extract real course files, retaining original 1-based PDF page/slide numbers."""
 from pathlib import Path
-import json, re, unicodedata, hashlib
+import os, json, re, unicodedata, hashlib
 from pypdf import PdfReader
 ROOT=Path(__file__).resolve().parent
-MATERIALS=ROOT/"materials"
+MATERIALS=Path(os.getenv("RAG_MATERIALS_DIR", str(ROOT/"materials")))
 def topic_names(root=MATERIALS):
     return sorted(p.name for p in root.iterdir() if p.is_dir() and re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}",p.name)) if root.exists() else []
 def page_text(path):
@@ -22,7 +22,9 @@ def chunks_for(text,size=120,overlap=30):
         yield start," ".join(w[start:start+size])
         if start+size>=len(w):break
 def build(root=MATERIALS, visual_notes=None):
-    notes_path=Path(visual_notes) if visual_notes else ROOT/"visual_notes.jsonl"
+    notes_path=Path(visual_notes) if visual_notes else Path(
+        os.getenv("RAG_VISUAL_NOTES", str(ROOT/"visual_notes.jsonl"))
+    )
     notes={}
     if notes_path.exists():
         for line in notes_path.read_text(encoding="utf8").splitlines():

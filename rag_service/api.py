@@ -1,6 +1,6 @@
 """Animus retrieval and local course ingestion; no mock fallback."""
 from contextlib import asynccontextmanager
-import os,json,re,threading
+import os,json,re,threading,socket
 from pathlib import Path
 import numpy as np
 from fastapi import FastAPI,HTTPException,File,Form,UploadFile,Request,Header
@@ -136,7 +136,19 @@ def create_app(materials=MATERIALS,method=None):
             origin=request.headers.get("origin")
             if (origin and not re.fullmatch(allowed,origin)) or request.headers.get("x-animus-local")!="1":
                 return JSONResponse(status_code=403,content={"detail":"Local course upload requires the Animus UI or local client."})
-            if request.client is None or request.client.host not in ("127.0.0.1","::1"):
+            trusted_clients = {"127.0.0.1", "::1"}
+
+            proxy_host = os.getenv("ANIMUS_UPLOAD_PROXY", "").strip()
+
+            if proxy_host:
+                try:
+                    trusted_clients.update(
+                        info[4][0] for info in socket.getaddrinfo(proxy_host, None)
+                    )
+                except OSError:
+                    pass
+
+            if request.client is None or request.client.host not in trusted_clients:
                 return JSONResponse(status_code=403,content={"detail":"Upload is available on the local machine only."})
             try:
                 size=int(request.headers.get("content-length","0"))
