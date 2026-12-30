@@ -235,3 +235,44 @@ select { background: #202132; color: #e8e8f2; border: 1px solid #36374b; border-
   .chat-messages { padding: 16px; }
   .chat-input { margin: 0 10px; }
 }
+
+.next-activity-panel {
+  margin: 18px 0;
+}
+
+.learning-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.learning-tag {
+  display: inline-block;
+  background: #29263e;
+  color: #d5c6ff;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  margin: 3px;
+}
+
+.rubric-details {
+  margin-top: 12px;
+}
+
+.rubric-row {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff20;
+}
+
+.feedback-review {
+  background: #3b2b23;
+  border-color: #8c6244;
+}
+
+.feedback-review p {
+  color: #f2cfb5;
+}
