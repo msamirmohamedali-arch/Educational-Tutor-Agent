@@ -1,5 +1,5 @@
 # Educational-Tutor-Agent
-Animus CS is an AI study companion for computer science students. Trained on tutoring examples and grounded in trusted course material, it explains concepts, asks practice questions, gives feedback and suggests what to study next. Future work will bring concepts to life with interactive visualizations of algorithms, step by step.
+Animus CS is an AI study companion for computer science students. Trained on tutoring examples and grounded in trusted course material, it explains concepts, asks practice questions, gives feedback and suggests what to study next. The system also supports interactive algorithm visualizations and AI-generated course-grounded flowcharts.
 
 ## Repository layout
 
@@ -28,7 +28,7 @@ grader, and every fallback is labelled in `docs/backend.md`.
 ## Multimodal RAG - Hana Nasser
 
 - Multi-course PDF and PowerPoint ingestion.
-- TF-IDF retrieval and optional dense embeddings.
+- TF-IDF, Ollama dense embeddings and hybrid retrieval.
 - Source document and page tracking.
 - Local vision analysis using Gemma 3.
 - Reviewed visual descriptions for grounded retrieval.
@@ -73,10 +73,11 @@ See docs/multimodal-setup.md for integration instructions.
 
 ## Future Work
 
-- LoRA fine-tuning.
-- Automated validation of visual descriptions.
-- Full multi-course backend integration.
-- Dynamic 3D visualization generation.
+- Larger independent multi-course evaluation.
+- Improved evidence and visual-description validation.
+- Full question generator and grader integration for uploaded courses.
+- Additional dynamic visualization types.
+- Persistent storage, deployment and monitoring.
 
 
 ## Dynamic Course Library
@@ -100,3 +101,23 @@ fallback is weaker than Noureen's generator and grader. See `docs/backend.md`.
 See [Implementation Status](IMPLEMENTATION_STATUS.md)
 for completed features, current limitations and remaining work.
 
+
+
+## Additional Implemented Features
+
+- Dense and hybrid retrieval evaluation.
+- QLoRA V1 and V2 training and evaluation experiments.
+- Grounded Gemma 3 4B answer generation.
+- Citation validation.
+- AI-generated interactive flowcharts.
+
+## Experimental Documentation
+
+- [Retrieval Evaluation](docs/retrieval-evaluation.md)
+- [Grounded LLM Evaluation](docs/grounded-llm-evaluation.md)
+- [Dynamic Visual Learning](docs/dynamic-visual-learning.md)
+- [QLoRA V1](fine_tuning/README.md)
+- [QLoRA V2](fine_tuning/v2/README.md)
+
+Experimental results are preliminary. The QLoRA adapters
+are not deployed in the current tutor.

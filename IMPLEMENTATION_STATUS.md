@@ -1,100 +1,121 @@
 # Animus CS - Implementation Status
 
-## Completed Features
+## Completed Work
 
-### Hana - Dataset, RAG and Vision
+### Hana - Dataset, RAG, Vision and Evaluation
 
-- Real university course material ingestion.
-- PDF and PowerPoint support.
-- Multi-course RAG pipeline using TF-IDF.
+- Multi-course PDF and PowerPoint ingestion.
+- Dynamic course uploads and automatic indexing.
 - Source document and page tracking.
-- FastAPI retrieval endpoint.
-- Local vision model integration using Gemma 3.
-- Preliminary text and visual retrieval evaluation.
-- Successful integration with Samir's backend.
+- TF-IDF, Ollama dense and hybrid retrieval.
+- Persistent embedding caching.
+- Multimodal retrieval and Gemma 3 vision analysis.
+- QLoRA fine-tuning experiments V1 and V2.
+- Base versus fine-tuned model evaluation.
+- Gemma 3 4B integration with the tutor.
+- Citation validation and insufficient-evidence handling.
+- RAG versus no-RAG evaluation.
+- AI-generated interactive course-grounded flowcharts.
 
-### Reem - Frontend
+### Reem - Frontend and Visual Learning
 
 - Student dashboard and AI Tutor.
-- Multiple-choice and free-text answer support.
-- Real API responses and error handling.
-- Interactive gradient descent visualization.
+- Course Library and dynamic course selection.
+- Quiz and progress interfaces.
+- Interactive algorithm visualizations.
 - Rotatable 3D surface visualization.
-- Sorting and graph traversal animations.
 
-### Integration and New Features
+### Backend and Integration
 
-- Backend, frontend and RAG integration.
-- Dynamic Course Library.
-- Add New Course functionality.
-- Upload additional lectures to existing courses.
-- Automatic text extraction and indexing.
-- Duplicate upload detection.
-- Dynamic course selection in AI Tutor.
-- Local Ollama LLM integration.
-- Successful course upload and retrieval tests.
+- FastAPI and LangGraph integration.
+- Shared API contracts and dynamic course support.
+- PostgreSQL schema and migration updates.
+- Generic course-based quiz generation and grading.
+- CI coverage for backend, RAG and frontend.
 
-## Preliminary Retrieval Results
+## Preliminary Retrieval Evaluation
 
-| Metric | Result |
-|---|---:|
-| Initial University Lectures | 9 |
-| Initial PDF Pages | 239 |
-| Initial Total Chunks | 245 |
-| Hit@1 | 81.25% |
-| Hit@3 | 93.75% |
-| MRR@5 | 85.42% |
-| Visual Hit@3 | 80% |
+| Metric | TF-IDF | Dense | Hybrid |
+|---|---:|---:|---:|
+| Hit@1 | 81.25% | 81.25% | 87.50% |
+| Hit@3 | 93.75% | 93.75% | 87.50% |
+| Recall@5 | 82.29% | 83.85% | 78.65% |
+| MRR@5 | 85.42% | 87.50% | 87.50% |
 
-These results are based on a small preliminary benchmark.
+Pilot benchmark: 16 questions.
+
+## Grounded LLM Evaluation
+
+| Metric | Without RAG | With RAG |
+|---|---:|---:|
+| Overall rubric score | 66.67% | 75.00% |
+| Course-specific score | 25.00% | 75.00% |
+
+Pilot benchmark: 6 questions with AI-assisted scoring.
+Valid citation labels: 15/15.
+Fully supported responses: 3/6.
+
+## Fine-Tuning Experiments
+
+| Experiment | Base Score | Fine-tuned Score |
+|---|---:|---:|
+| QLoRA V1 (512 tokens) | 38.33% | 40.00% |
+| QLoRA V2 | 51.67% | 32.50% |
+
+V1 and V2 used different test benchmarks.
+These experiments do not establish reliable model superiority.
+The adapters are retained for research, not production deployment.
 
 ## Remaining Work
 
 ### Hana
 
-- Dense retrieval evaluation.
-- TF-IDF vs Dense Retrieval comparison.
-- LoRA fine-tuning.
-- Final model evaluation.
-- Improve mathematical equation extraction.
-- Validate automatically generated visual descriptions.
+- Expand independent multi-course evaluation.
+- Improve mathematical extraction and evidence accuracy.
+- Validate generated visual descriptions.
 
 ### Reem
 
-- Dynamic visual generation for different courses.
-- Extend visualization beyond predefined examples.
-- Improve course-based quiz and progress interfaces.
+- Final interface and usability testing.
+- Expand visual diagram types when needed.
 
 ### Mohamed Samir
 
-- Review the dynamic course API contract. Done in contracts v1.1.
-- Extend full LangGraph integration to arbitrary courses. Done in contracts v1.2 for quizzes, grading and
-  mastery, through the generic course-retrieval path described in `docs/backend.md`.
+- Review the new visualization API contract.
+- Verify final end-to-end service integration.
 
 ### Noureen
 
-- Integrate dynamic question generation.
-- Support grading for newly uploaded courses.
-- Evaluate question quality and grading performance.
+- Integrate the full question generator and grader for uploaded courses.
+- Evaluate question quality and grading accuracy.
 
 ### Mohamed Atef
 
-- Review database migration for dynamic courses.
-- Enable persistent student progress.
+- Complete persistent storage and deployment integration.
 - Integrate all services into Docker Compose.
-- Monitoring and experiment tracking.
+- Complete monitoring and experiment tracking.
 
-## Current Limitations
+### Team
 
-- Chat supports newly added course topics.
-- Quizzes, grading and mastery work for newly added courses through a labelled generic fallback: questions are built from the retrieved course material (`origin: course_retrieval`) and scored by keyword coverage (`graded_by: course_retrieval_overlap`), not by Noureen's generator and grader. The generic path cannot ask for an algorithm trace and cannot judge reasoning.
-- Visual explanations currently use predefined interactive examples.
-- Vision captions require factual and mathematical validation.
-- Local integration currently uses an in-memory student store.
-- Private university materials are excluded from GitHub.
+- Final integrated testing.
+- Final report, presentation and demonstration.
 
 ## Integration Status
 
-The local integrated prototype has been tested successfully.
-The final production-ready integration is still in progress.
+The integrated local prototype has been demonstrated.
+Production-ready deployment and independent evaluation remain in progress.
 
+Private lecture files, model weights and raw local artifacts
+are excluded from the shared repository.
+
+## Final Merged-Code Verification
+
+- Backend and contract tests: 72 passed, 2 skipped.
+- RAG generalization test: PASS.
+- Course upload test: PASS.
+- Fine-tuning V1 dataset validation: PASS.
+- Frontend production build: PASS.
+- Frontend algorithm tests: 3/3 passed.
+
+These checks cover the merged code and do not replace
+full production deployment or live PostgreSQL and LLM testing.
