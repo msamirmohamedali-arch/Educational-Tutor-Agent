@@ -48,6 +48,7 @@ class Settings:
     llm_timeout: float = 30.0
     # --- teammate adapters (empty -> local stand-in) ----------------------
     rag_base_url: str = ""            # Hana: retrieval service
+    question_generator_all_topics: bool = False
     question_generator_base_url: str = ""  # Noureen: question generator
     grader_base_url: str = ""         # Noureen: grader
     adapter_timeout: float = 15.0
@@ -101,6 +102,9 @@ def load_settings() -> Settings:
         llm_timeout=_float("LLM_TIMEOUT", 30.0),
         rag_base_url=_str("RAG_BASE_URL"),
         question_generator_base_url=_str("QUESTION_GENERATOR_BASE_URL"),
+        question_generator_all_topics=_str(
+            "QUESTION_GENERATOR_ALL_TOPICS", "false"
+        ).lower() in {"1", "true", "yes"},
         grader_base_url=_str("GRADER_BASE_URL"),
         adapter_timeout=_float("ADAPTER_TIMEOUT", 15.0),
         grader_attempts=_int("GRADER_ATTEMPTS", 2),

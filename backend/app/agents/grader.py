@@ -26,7 +26,7 @@ from contracts.models import (
     Question,
 )
 
-from ..errors import UpstreamError
+from ..errors import UpstreamError, InvalidInput
 from .course_questions import key_terms
 
 log = logging.getLogger("tutor.grader")
@@ -393,8 +393,19 @@ class HttpGrader:
         }
         try:
             response = httpx.post(f"{self.base_url}/grade", json=payload, timeout=self.timeout)
+
+            if response.status_code == 422:
+                error = response.json().get("error", {})
+                if error.get("code") == "UNTRUSTED_ANSWER":
+                    raise InvalidInput(
+                        error.get("message", "Invalid student answer"),
+                        code="UNTRUSTED_ANSWER"
+                    )
+
             response.raise_for_status()
             body = response.json()
+        except InvalidInput:
+            raise
         except Exception as exc:
             raise UpstreamError(f"grader service failed: {exc}") from exc
         try:

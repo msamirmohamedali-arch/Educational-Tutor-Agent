@@ -110,7 +110,14 @@ class HttpQuestionGenerator:
         questions: list[Question] = []
         for row in rows:
             try:
-                questions.append(Question.model_validate(row))
+                question = Question.model_validate({
+                    **row, "origin": "external_service"
+                })
+                if question.topic != topic or question.difficulty != difficulty:
+                    raise ValueError("Question topic or difficulty mismatch")
+                if any(q.question_id == question.question_id for q in questions):
+                    raise ValueError("Duplicate question ID")
+                questions.append(question)
             except Exception as exc:
                 raise UpstreamError(f"question generator returned a question that breaks the contract: {exc}") from exc
         if len(questions) != count:
@@ -119,7 +126,8 @@ class HttpQuestionGenerator:
 
 
 def build_question_generator(
-    base_url: str, timeout: float, retriever: Retriever | None = None, k: int = 4
+    base_url: str, timeout: float, retriever: Retriever | None = None, k: int = 4,
+    external_all_topics: bool = False
 ) -> QuestionGenerator:
     if base_url:
         log.info("using HTTP question generator at %s", base_url)
@@ -127,7 +135,7 @@ def build_question_generator(
     else:
         log.info("using local question generator (set QUESTION_GENERATOR_BASE_URL for Noureen's service)")
         primary = LocalQuestionGenerator()
-    if retriever is None:
+    if retriever is None or (base_url and external_all_topics):
         return primary
     return TopicRoutingGenerator(primary, CourseQuestionGenerator(retriever, k))
 

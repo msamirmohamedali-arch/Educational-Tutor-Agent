@@ -75,7 +75,8 @@ def build_runtime(settings: Settings) -> Runtime:
     )
     explainer = Explainer(retriever, llm, k=settings.retrieval_k, history_turns=settings.history_turns)
     generator = build_question_generator(
-        settings.question_generator_base_url, settings.adapter_timeout, retriever, settings.retrieval_k
+        settings.question_generator_base_url, settings.adapter_timeout, retriever, settings.retrieval_k,
+        external_all_topics=settings.question_generator_all_topics
     )
     grader = build_grader(settings.grader_base_url, settings.adapter_timeout)
     planner = Planner(store)
