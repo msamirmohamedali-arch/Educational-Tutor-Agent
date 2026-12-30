@@ -104,15 +104,18 @@ def generate_visual(payload, retriever, llm):
     except Exception as exc:
         raise UpstreamError("Visual generation failed.") from exc
 
-    sources = [
-        VisualSource(id=i, doc=c.doc, page=c.page)
-        for i, c in enumerate(chunks, 1)
-        if i in used
-    ]
+    try:
+        sources = [
+            VisualSource(id=i, doc=c.doc, page=c.page)
+            for i, c in enumerate(chunks, 1)
+            if i in used
+        ]
 
-    return VisualResponse(
-        status="ok",
-        title=plan.title,
-        steps=plan.steps,
-        sources=sources
-    )
+        return VisualResponse(
+            status="ok",
+            title=plan.title,
+            steps=plan.steps,
+            sources=sources
+        )
+    except ValidationError as exc:
+        raise UpstreamError("Invalid visual response metadata.") from exc

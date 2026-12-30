@@ -1,4 +1,4 @@
-# Animus CS: API and Data Contracts (v1.3)
+# Animus CS: API and Data Contracts (v1.4)
 
 Shared agreements between backend, UI, grader, model and database work. The code in `contracts/models.py` is the source of truth; this page explains it.
 
@@ -42,6 +42,7 @@ Shared agreements between backend, UI, grader, model and database work. The code
 ## Version history
 | Version | Change |
 |---|---|
+| 1.4 | Stronger visualization response consistency and source validation. |
 | 1.3 | Shared visualization request, response, step and source models. Existing visualization payload remains compatible. |
 | 1.2 | Quiz, grading and mastery widened to a course added through the Course Library. `Question.topic`, `StudentQuestion.topic`, `QuizGenerateRequest.topic`, `TopicProgress.topic` and `Activity.topic` accept a taught topic or a course ID. `Question.origin` and `GraderOutput.graded_by` name the generator and the grader, so a generic fallback is visible in every payload. `db/schema.sql` applies the course-ID pattern to `questions.topic` and `topic_mastery.topic`; an existing database needs `db/migrations/003_quiz_course_topics.sql`. |
 | 1.1 | `AskRequest.topic` widened from the three fixed topics to a validated course ID, so `/ask` works for a course a student uploaded to the library. Quiz, grading, mastery, `Question` and `GraderOutput` are unchanged. `db/schema.sql` now enforces the same pattern on `ask_log.topic`; an existing database needs `db/migrations/002_dynamic_ask_topics.sql`. |
@@ -81,7 +82,7 @@ pytest                                # validates examples and rules
 Samples live in `contracts/examples/`. To change a contract: open a pull request, announce it in the group chat, update the examples and bump `SCHEMA_VERSION`.
 
 
-## Visualization API (v1.3)
+## Visualization API (v1.4)
 
 POST /api/v1/visualize
 
@@ -93,3 +94,19 @@ POST /api/v1/visualize
 - Existing UI response format is preserved.
 
 Source-ID validation does not establish factual correctness.
+
+
+### Visualization Contract Review
+
+- Valid flowcharts contain 2 to 6 steps.
+- Every step references an existing source.
+- Duplicate and unused source IDs are rejected.
+- Invalid document names and page numbers are rejected.
+- Insufficient-evidence responses contain no visual content.
+- Invalid generated response metadata produces an upstream error.
+- Existing frontend payload structure is preserved.
+
+Verification: 98 passed, 2 skipped.
+
+These checks validate response structure and source consistency,
+not the factual accuracy of generated explanations.

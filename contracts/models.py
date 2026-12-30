@@ -1,4 +1,4 @@
-"""Animus CS shared contracts (v1.3). Single source of truth for API and Grader formats.
+"""Animus CS shared contracts (v1.4). Single source of truth for API and Grader formats.
 Change via pull request, announce in the group chat, and bump SCHEMA_VERSION.
 
 v1.1 widened AskRequest.topic from the three fixed topics to any course ID, so /ask can answer on a
@@ -13,7 +13,7 @@ payloads and stored questions stay valid."""
 from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field, model_validator, ConfigDict, field_validator
 
-SCHEMA_VERSION = "1.3"
+SCHEMA_VERSION = "1.4"
 PASS_THRESHOLD = 0.7  # is_correct is true when score >= 70% of max_score
 
 # A course ID is the folder name of an indexed course (rag_service/course_upload.py), so it is also
@@ -254,3 +254,39 @@ class VisualResponse(BaseModel):
     title: str = ""
     steps: list[VisualStep] = Field(default_factory=list)
     sources: list[VisualSource] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_visual_response(self):
+        if self.status == "insufficient":
+            if self.title or self.steps or self.sources:
+                raise ValueError("Insufficient responses must contain no visual content")
+            return self
+
+        if not self.title.strip() or len(self.title) > 150:
+            raise ValueError("Invalid visual title")
+
+        if not 2 <= len(self.steps) <= 6:
+            raise ValueError("A flowchart must contain 2 to 6 steps")
+
+        ids = [source.id for source in self.sources]
+
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate source IDs")
+
+        for source in self.sources:
+            if not 1 <= source.id <= 4:
+                raise ValueError("Invalid source ID")
+            if source.page < 1 or not source.doc.strip():
+                raise ValueError("Invalid source metadata")
+
+        used = {
+            sid
+            for step in self.steps
+            for sid in step.source_ids
+        }
+
+        if used != set(ids):
+            raise ValueError("Step citations must match the listed sources")
+
+        return self
+
