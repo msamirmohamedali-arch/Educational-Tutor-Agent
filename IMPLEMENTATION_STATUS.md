@@ -154,4 +154,3 @@ entries where they differ.
 
 The implemented local prototype is intended for
 demonstration and academic evaluation.
-

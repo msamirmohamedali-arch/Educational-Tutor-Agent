@@ -129,4 +129,3 @@ configuration with PostgreSQL, persistent checkpoints,
 RAG, LLM-based quizzes and the frontend.
 
 See [Full Deployment Guide](docs/full-deployment.md).
-
