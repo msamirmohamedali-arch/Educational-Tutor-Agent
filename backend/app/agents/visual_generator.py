@@ -3,27 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ConfigDict, ValidationError, field_validator
 
+from contracts.models import VisualRequest, VisualStep, VisualSource, VisualResponse
 from ..errors import UpstreamError
-
-
-class VisualRequest(BaseModel):
-    topic: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,79}$")
-    query: str = Field(min_length=1, max_length=1000)
-
-    @field_validator("query")
-    @classmethod
-    def clean_query(cls, value):
-        if not value.strip():
-            raise ValueError("Query must not be blank")
-        return value.strip()
-
-
-class VisualStep(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-    label: str = Field(min_length=1, max_length=100)
-    explanation: str = Field(min_length=1, max_length=400)
-    source_ids: list[int] = Field(min_length=1, max_length=4)
 
 
 class VisualPlan(BaseModel):
@@ -31,20 +12,6 @@ class VisualPlan(BaseModel):
 
     title: str = Field(min_length=1, max_length=150)
     steps: list[VisualStep] = Field(min_length=2, max_length=6)
-
-
-class VisualSource(BaseModel):
-    id: int
-    doc: str
-    page: int
-
-
-class VisualResponse(BaseModel):
-    status: Literal["ok", "insufficient"]
-    type: Literal["flowchart"] = "flowchart"
-    title: str = ""
-    steps: list[VisualStep] = Field(default_factory=list)
-    sources: list[VisualSource] = Field(default_factory=list)
 
 
 SYSTEM = """

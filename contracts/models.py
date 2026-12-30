@@ -1,4 +1,4 @@
-"""Animus CS shared contracts (v1.2). Single source of truth for API and Grader formats.
+"""Animus CS shared contracts (v1.3). Single source of truth for API and Grader formats.
 Change via pull request, announce in the group chat, and bump SCHEMA_VERSION.
 
 v1.1 widened AskRequest.topic from the three fixed topics to any course ID, so /ask can answer on a
@@ -11,9 +11,9 @@ the difference between a real generator or grader and the generic fallback visib
 Question.origin and GraderOutput.graded_by. Both default to what the v1.1 pipeline produced, so older
 payloads and stored questions stay valid."""
 from typing import Annotated, Literal, Optional
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, ConfigDict, field_validator
 
-SCHEMA_VERSION = "1.2"
+SCHEMA_VERSION = "1.3"
 PASS_THRESHOLD = 0.7  # is_correct is true when score >= 70% of max_score
 
 # A course ID is the folder name of an indexed course (rag_service/course_upload.py), so it is also
@@ -218,3 +218,39 @@ class NextActivityResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: Literal["ok"]
+
+
+# ---------- Visual learning contracts ----------
+
+class VisualRequest(BaseModel):
+    topic: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,79}$")
+    query: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("query")
+    @classmethod
+    def clean_query(cls, value):
+        if not value.strip():
+            raise ValueError("Query must not be blank")
+        return value.strip()
+
+
+class VisualStep(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    label: str = Field(min_length=1, max_length=100)
+    explanation: str = Field(min_length=1, max_length=400)
+    source_ids: list[int] = Field(min_length=1, max_length=4)
+
+
+class VisualSource(BaseModel):
+    id: int
+    doc: str
+    page: int
+
+
+class VisualResponse(BaseModel):
+    status: Literal["ok", "insufficient"]
+    type: Literal["flowchart"] = "flowchart"
+    title: str = ""
+    steps: list[VisualStep] = Field(default_factory=list)
+    sources: list[VisualSource] = Field(default_factory=list)
