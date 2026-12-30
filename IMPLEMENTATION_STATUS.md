@@ -66,6 +66,48 @@ V1 and V2 used different test benchmarks.
 These experiments do not establish reliable model superiority.
 The adapters are retained for research, not production deployment.
 
+## Verification
+
+One set of numbers for the merged code.
+
+| Check | Where it ran | Result |
+|---|---|---|
+| `python -m pytest tests backend/tests` (contracts, backend, quiz service, visualization) | local run on the merged code | 98 passed, 2 skipped |
+| Database schema tests (the 2 skipped above need a database URL) | local run against PostgreSQL 16 | pass |
+| RAG generalization script | local | PASS |
+| Course upload script | local | PASS |
+| Frontend production build (`npm ci` then `npm run build`) | local | PASS |
+| Frontend algorithm tests (`node --test frontend/tests/*.test.js`) | local and GitHub Actions | 3/3 PASS |
+| Docker API image build | GitHub Actions | PASS |
+| Five-service stack from `docker-compose.full.yml` | author's local Windows machine, Ollama on the host | 5/5 healthy, quiz generation and grading PASS |
+| Monitoring snapshot (`deploy/monitor.ps1`) | author's local Windows machine | 3/3 HTTP checks |
+| Experiment record collection (`deploy/track_experiments.py`) | local | 7 records |
+
+The 2 skipped tests are the database tests. They skip unless `DATABASE_URL` or `TEST_DATABASE_URL` is
+set, because `backend/tests/conftest.py` clears it for the session; run them with
+`DATABASE_URL=... python -m pytest tests/test_schema.py`.
+
+## Known Limitations
+
+- GitHub Actions has not finished a run for the current head. The runs for the last six commits are
+  still queued behind a platform incident, so CI has confirmed the code up to `1280257` and not the
+  visualization or deployment work after it.
+- CI builds only the API image. `Dockerfile.rag`, `Dockerfile.quiz`, `Dockerfile.frontend` and
+  `docker-compose.full.yml` are not built or started by CI.
+- The full stack is a local Windows and Docker Desktop setup. Ollama runs on the host, `LLM_BASE_URL`
+  uses `host.docker.internal` without an `extra_hosts` entry, and `ANIMUS_DATA_DIR` must be set before
+  Compose will start. It is not a one-command start on Linux.
+- The quiz service and the visualization endpoint need a reachable LLM. With Ollama stopped the quiz
+  service still reports healthy, `/quiz/generate` returns `UPSTREAM_ERROR` (HTTP 502) and
+  `/visualize` returns "Visual generation failed".
+- `/visualize` cannot work in the default `docker-compose.yml` stack: with `LLM_PROVIDER=template` it
+  returns "Visual generation requires an LLM".
+- The default stack runs every stand-in: local template question bank, local rubric grader, demo
+  fixture corpus and the template explainer.
+- No production authentication or authorization, local development database credentials, snapshot
+  monitoring rather than continuous alerting, no MLflow or monitoring dashboard.
+- Private lecture files, model weights and raw local artifacts are excluded from the repository.
+
 ## Remaining Work
 
 ### Hana
@@ -81,97 +123,25 @@ The adapters are retained for research, not production deployment.
 
 ### Mohamed Samir
 
-- Review the new visualization API contract.
-- Verify final end-to-end service integration.
+- Review the visualization API contract (v1.3 and v1.4).
+- Verify the final end-to-end service integration once CI runs on the current head.
 
 ### Noureen
 
-- Integrate the full question generator and grader for uploaded courses.
+- Own the question generator and grader package. The working implementation is in `quiz_service/`
+  and was written by Hana; Noureen has no commit on it.
 - Evaluate question quality and grading accuracy.
 
 ### Mohamed Atef
 
-- Complete persistent storage and deployment integration.
-- Integrate all services into Docker Compose.
-- Complete monitoring and experiment tracking.
+- Verify the deployment on a clean machine and bring `docker-compose.full.yml` into CI.
+- Review the database schema and migrations, which have not changed since v1.2.
+- Extend monitoring from a local snapshot to something continuous.
 
 ### Team
 
 - Final integrated testing.
 - Final report, presentation and demonstration.
 
-## Integration Status
-
-The integrated local prototype has been demonstrated.
-Production-ready deployment and independent evaluation remain in progress.
-
-Private lecture files, model weights and raw local artifacts
-are excluded from the shared repository.
-
-## Final Merged-Code Verification
-
-- Backend and contract tests: 72 passed, 2 skipped.
-- RAG generalization test: PASS.
-- Course upload test: PASS.
-- Fine-tuning V1 dataset validation: PASS.
-- Frontend production build: PASS.
-- Frontend algorithm tests: 3/3 passed.
-
-These checks cover the merged code and do not replace
-full production deployment or live PostgreSQL and LLM testing.
-
-## Latest Integrated Prototype Status
-
-This section supersedes earlier implementation-status
-entries where they differ.
-
-### Completed Integration
-
-- Dynamic course-based frontend and grading feedback.
-- Shared visualization API contracts.
-- Course-grounded LLM question generation and grading.
-- Full five-service Docker deployment.
-- PostgreSQL and persistent SQLite checkpoint integration.
-- Local resource and service-health monitoring.
-- Historical experiment-result tracking.
-
-### Latest Verification
-
-- Backend and contract tests: 87 passed, 2 skipped.
-- RAG generalization: PASS.
-- Course upload: PASS.
-- Docker service health: 5/5.
-- Monitoring HTTP checks: 3/3.
-- Experiment records collected: 7.
-
-### Remaining Beyond the Local Prototype
-
-- Independent and larger-scale evaluation.
-- Production security and hosting.
-- Performance optimization.
-- Continuous monitoring and alerting.
-- Further grading and visual-evidence validation.
-
-The implemented local prototype is intended for
-demonstration and academic evaluation.
-
-## Final Prototype Verification - Contracts v1.4
-
-This section supersedes earlier implementation status entries.
-
-- Backend and contract tests: 98 passed, 2 skipped.
-- Docker API and quiz images rebuilt successfully.
-- All five Docker services healthy.
-- Live RAG-grounded Gemma 3 answer generation: PASS.
-- Citation validation and extractive fallback: PASS.
-- Live visualization generation with API v1.4: PASS.
-- Visualization response: 5 steps with 4 valid source references.
-- Shared visualization contract review: completed.
-- Persistent student progress previously verified.
-- Core prototype implementation completed.
-
-The system is ready for academic demonstration.
-GitHub Actions confirmation remains pending.
-
-Experimental evaluation, performance optimization and
-production deployment remain future work.
+The local integrated prototype is intended for demonstration and academic evaluation.
+Production security, hosting, performance work and independent evaluation remain future work.

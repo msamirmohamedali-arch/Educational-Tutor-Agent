@@ -1,6 +1,7 @@
-# Backend and LangGraph orchestration (v1.0)
+# Backend and LangGraph orchestration (contracts v1.4)
 
 Owner: Mohamed Samir (backend, API, LangGraph orchestration, project lead).
+The database schema is at v1.2 and has not changed since; see `docs/database.md`.
 Everything here follows `contracts/models.py` and `docs/api-contracts.md`. No new
 request or response shape was invented: the FastAPI layer returns the contract
 models themselves.
@@ -15,17 +16,19 @@ models themselves.
 | Quiz, grading and mastery for a course added to the library | real (generic) | Questions built from the retrieved course material, scored by keyword coverage; labelled `course_retrieval` / `course_retrieval_overlap` |
 | `GET /api/v1/students/{id}/progress` | real | Reads `topic_mastery` and misconception counts |
 | `GET /api/v1/students/{id}/next-activity` | real | Planner policy below |
+| `POST /api/v1/visualize` | real with a model | Course-grounded flowchart from retrieved passages; returns `UPSTREAM_ERROR` when no LLM is configured |
 | `GET /api/v1/health` | real | `{"status": "ok"}` |
 | LangGraph supervisor + 4 agent nodes | real | Routing, validation edge, retry loop, SQLite checkpointer |
 | Postgres store | real | Written against `db/schema.sql`, tested against PostgreSQL 16 |
 | Retrieval (RAG) | **stand-in** | Keyword search over `backend/app/rag/fixtures.py`, labelled `demo_fixture/...` |
 | Explainer wording | **stand-in** | Quoting the retrieved passages; a model can be switched on with `LLM_PROVIDER` |
-| Question Generator | **stand-in** | 12 local templates per topic; Noureen's service replaces it |
-| Grader | **stand-in** | Deterministic rubric/keyword grader; Noureen's service replaces it |
+| Question Generator | **stand-in** by default | 12 local templates per topic. `quiz_service/` (LLM, RAG-grounded) replaces it when `QUESTION_GENERATOR_BASE_URL` is set, as in `docker-compose.full.yml` |
+| Grader | **stand-in** by default | Deterministic rubric/keyword grader. `quiz_service/` replaces it when `GRADER_BASE_URL` is set, as in `docker-compose.full.yml` |
 | Auth / login | not in scope | `student_id` is a plain string, as the contract says |
 
-The three stand-ins sit behind adapter interfaces, so swapping one is an
-environment variable, not a code change.
+The stand-ins sit behind adapter interfaces, so swapping one is an
+environment variable, not a code change. The default `docker-compose.yml` runs every one of them;
+`docker-compose.full.yml` points the RAG, question generator and grader adapters at the services.
 
 ## Courses with no template bank (v1.2)
 
