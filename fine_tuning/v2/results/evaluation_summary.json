@@ -1,0 +1,21 @@
+{
+  "model": "google/gemma-3-1b-it",
+  "revision": "dcc83ea841ab6100d6b47a070329e1ba4cf78752",
+  "test_n": 40,
+  "generation": {
+    "max_new_tokens": 512,
+    "do_sample": false
+  },
+  "base_answers": 40,
+  "finetuned_answers": 40,
+  "token_limit_hits": {
+    "base": 40,
+    "finetuned": 2
+  },
+  "rubric_scores": "pending independent human grading",
+  "validation_loss": {
+    "before": 6.799777030944824,
+    "after": 2.4906044006347656
+  },
+  "note": "Frozen base vs enabled adapter on identical checkpoint and generation settings. No test used for tuning."
+}
