@@ -1,0 +1,12 @@
+{
+  "questions": 20,
+  "max_points": 60,
+  "points": {
+    "base": 23,
+    "finetuned": 24
+  },
+  "percent": {
+    "base": 38.33,
+    "finetuned": 40.0
+  }
+}
