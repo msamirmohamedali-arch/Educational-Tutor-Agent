@@ -121,3 +121,12 @@ for completed features, current limitations and remaining work.
 
 Experimental results are preliminary. The QLoRA adapters
 are not deployed in the current tutor.
+
+## Full Local Docker Deployment
+
+The project supports an integrated five-service Docker
+configuration with PostgreSQL, persistent checkpoints,
+RAG, LLM-based quizzes and the frontend.
+
+See [Full Deployment Guide](docs/full-deployment.md).
+

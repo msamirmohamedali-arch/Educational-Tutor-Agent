@@ -1,0 +1,23 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY contracts/requirements.txt /app/contracts/requirements.txt
+COPY backend/requirements.txt /app/backend/requirements.txt
+
+RUN pip install --no-cache-dir -r /app/backend/requirements.txt
+
+COPY contracts /app/contracts
+COPY backend /app/backend
+COPY quiz_service /app/quiz_service
+
+RUN useradd --create-home --uid 10001 tutor
+
+USER tutor
+
+EXPOSE 8002
+
+CMD ["uvicorn", "quiz_service.api:app", "--host", "0.0.0.0", "--port", "8002"]
